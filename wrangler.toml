@@ -1,5 +1,5 @@
 # Cloudflare Workers static assets — no Worker script needed.
-# Deploy with: bun run deploy   (builds, then `wrangler deploy`)
+# Deploy with: bun run ship   (ci, then `wrangler deploy` of the tested dist/, then smoke)
 name = "blaze-red"
 compatibility_date = "2026-12-01"
 

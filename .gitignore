@@ -12,3 +12,9 @@ test-results/
 playwright-report/
 .vite/
 shots-out/
+
+# tear + CI
+.tear-failures/
+.tear-report.json
+.ci.log
+node_modules/.cache/
