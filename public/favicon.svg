@@ -1,11 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#1fa0c4"/>
-  <path d="M0 46c8-3 14 3 22 0s14-3 22 0 14 3 20 0v18H0z" fill="#4fe0d2"/>
-  <path d="M8 50l14-28h20l14 28z" fill="#6c4a3e"/>
-  <path d="M8 50l7-14c6 2 9 2 12 0h10c3 2 6 2 12 0l7 14z" fill="#5fbf48"/>
-  <path d="M22 22h20l-3 6c-3-2-5 4-7 0s-5 2-7-1z" fill="#ff5a1f"/>
-  <ellipse cx="32" cy="22" rx="10" ry="3" fill="#ffc94d"/>
-  <circle cx="26" cy="11" r="5" fill="#fff" opacity=".9"/>
-  <circle cx="34" cy="8" r="6" fill="#fff" opacity=".9"/>
-  <circle cx="41" cy="12" r="4" fill="#fff" opacity=".9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    blaze.red mark: the archipelago's island volcano, isometric and cel-shaded
+    in the scene's palette (sea #1569a8/#1fa0c4, shallows #4fe0d2, black sand
+    #3b3539, cone #9a6a48 to #3d2c2c, rim #c2471f, lava #ff6a1f/#ffcf5a).
+    Hand-drawn; `bun run icons` rasterises every PNG/ICO from this file:
+    #tile loses its radius for full-bleed icons, #art is scaled into the
+    maskable safe zone, and class="detail" is dropped at 16-48px.
+  -->
+  <defs>
+    <radialGradient id="sea" cx="0.5" cy="0.62" r="0.75">
+      <stop offset="0" stop-color="#1fa0c4"/>
+      <stop offset="0.55" stop-color="#1784b8"/>
+      <stop offset="1" stop-color="#1569a8"/>
+    </radialGradient>
+    <radialGradient id="shallow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.7" stop-color="#4fe0d2" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#4fe0d2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coneLit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0602a"/>
+      <stop offset="0.3" stop-color="#a8553a"/>
+      <stop offset="0.75" stop-color="#8a5a40"/>
+      <stop offset="1" stop-color="#6c4a3e"/>
+    </linearGradient>
+    <linearGradient id="coneShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a3418"/>
+      <stop offset="0.3" stop-color="#5a3329"/>
+      <stop offset="1" stop-color="#3d2c2c"/>
+    </linearGradient>
+    <radialGradient id="lava" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff1a8"/>
+      <stop offset="0.45" stop-color="#ffcf5a"/>
+      <stop offset="1" stop-color="#ff6a1f"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffb04a" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ff8a33" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd25a"/>
+      <stop offset="1" stop-color="#ff6a1f"/>
+    </linearGradient>
+  </defs>
+  <rect id="tile" width="512" height="512" rx="112" fill="url(#sea)"/>
+  <g id="art">
+    <!-- shallows + foam -->
+    <ellipse cx="256" cy="380" rx="246" ry="122" fill="url(#shallow)"/>
+    <ellipse cx="256" cy="380" rx="212" ry="100" fill="#4fe0d2" opacity="0.85"/>
+    <ellipse cx="256" cy="378" rx="192" ry="88" fill="none" stroke="#fff" stroke-opacity="0.9" stroke-width="6"/>
+    <!-- black-sand island slab -->
+    <ellipse cx="256" cy="386" rx="176" ry="76" fill="#1f1a1d"/>
+    <path d="M80 368a176 76 0 0 0 352 0v18a176 76 0 0 1-352 0z" fill="#2e2626"/>
+    <ellipse cx="256" cy="366" rx="176" ry="76" fill="#3b3539"/>
+    <!-- grass skirt -->
+    <ellipse class="detail" cx="256" cy="356" rx="138" ry="56" fill="#5fbf48"/>
+    <ellipse class="detail" cx="232" cy="352" rx="104" ry="44" fill="#79cf55" opacity="0.6"/>
+    <!-- cone: lit (left) and shade (right) halves, cel style -->
+    <path d="M118 352C150 300 178 220 196 160H256V392C200 392 150 380 118 352Z" fill="url(#coneLit)"/>
+    <path d="M394 352C362 300 334 220 316 160H256V392C312 392 362 380 394 352Z" fill="url(#coneShade)"/>
+    <!-- lava river down the lit face -->
+    <path d="M226 168C222 210 214 250 206 290C200 322 204 350 214 376L234 378C224 350 222 322 228 292C236 252 244 210 246 168Z" fill="url(#river)"/>
+    <path class="detail" d="M234 172C232 210 226 250 218 290C213 322 216 348 224 372" fill="none" stroke="#fff1a8" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+    <!-- glow + crater -->
+    <ellipse cx="256" cy="140" rx="150" ry="96" fill="url(#halo)"/>
+    <ellipse cx="256" cy="160" rx="62" ry="22" fill="#c2471f"/>
+    <ellipse cx="256" cy="156" rx="62" ry="22" fill="#e2582a"/>
+    <ellipse cx="256" cy="158" rx="46" ry="14" fill="url(#lava)"/>
+    <!-- embers -->
+    <circle class="detail" cx="236" cy="108" r="7" fill="#ffcf5a"/>
+    <circle class="detail" cx="276" cy="92" r="5" fill="#ff8a33"/>
+    <circle class="detail" cx="258" cy="70" r="4" fill="#ffcf5a"/>
+    <!-- palms -->
+    <g class="detail">
+      <circle cx="128" cy="380" r="13" fill="#3fae4a"/>
+      <circle cx="396" cy="372" r="11" fill="#2f8f3c"/>
+      <circle cx="350" cy="408" r="12" fill="#3fae4a"/>
+    </g>
+  </g>
 </svg>
