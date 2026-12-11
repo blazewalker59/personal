@@ -26,10 +26,10 @@ Useful URL flags: `?view=list` (plain list), `?mood=dusk|day`, `?q=high|medium|l
      theme: "library",                  // any ThemeId (see below)
      position: polar(240, 52),          // angle°, radius; volcano is at 0,0
      domainType: "blaze-subdomain",     // or "custom"
-     // captureUrl: "https://myapp.<you>.workers.dev",  // optional, for screenshots before DNS exists
+     // captureUrl: "https://…",        // optional, if screenshots should come from another host
    }
    ```
-   For `*.blaze.red` apps, the `sub("name")` helper fills in `url`, `captureUrl` and `domainType`.
+   For `*.blaze.red` apps, the `sub("name")` helper fills in `url` and `domainType`.
 2. Pick a theme. You can reuse an existing one, or add one:
    - In `src/sites.ts`, add the id to `ThemeId`.
    - In `src/scene/themes.ts`, add the 3D build. It gets a `Kit` (merged toon geometry with baked AO), a `tick()` hook for animation, and `fx()` for particles.
