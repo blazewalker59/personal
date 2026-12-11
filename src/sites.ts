@@ -37,10 +37,8 @@ export interface Site {
   thumbnail?: boolean;
 }
 
-const WORKERS = "blazewalker59.workers.dev";
 const sub = (name: string) => ({
   url: `https://${name}.blaze.red`,
-  captureUrl: `https://${name}.${WORKERS}`,
   domainType: "blaze-subdomain" as const,
 });
 
@@ -79,7 +77,7 @@ export const sites: Site[] = [
     name: "Dream Team",
     url: "https://dreamteam.blaze.red",
     description:
-      "Fantasy analytics for ESPN basketball, baseball and football leagues: matchups, standings, scouting, drafts.",
+      "Fantasy analytics for ESPN basketball, baseball and football leagues: live category battles, graded trades, draft tools.",
     theme: "trophy",
     position: polar(10, 37),
     domainType: "blaze-subdomain",
@@ -107,7 +105,8 @@ export const sites: Site[] = [
   {
     id: "homefolio",
     name: "Homefolio",
-    description: "Keep records on the house you live in.",
+    description:
+      "Every room, appliance, paint colour and warranty, kept in a little cutaway model of your house.",
     theme: "home",
     position: polar(130, 41),
     ...sub("homefolio"),
@@ -126,7 +125,7 @@ export const sites: Site[] = [
     id: "tome",
     name: "Tome",
     description:
-      "Read. Collect. Share. Your reading life as a trading-card collection — log books, rip packs, build your own.",
+      "A trading-card game for readers: finish books to earn shards, rip boosters, chase holo foils.",
     theme: "library",
     position: polar(210, 41),
     ...sub("tome"),
