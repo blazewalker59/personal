@@ -9,7 +9,7 @@ An interactive, isometric **archipelago** of Blaze's sites. A brewing volcano si
 ```sh
 bun install
 bun run dev        # http://localhost:5173
-bun run check      # typecheck + lint + tests + build
+bun run ci         # prettier + eslint + tsc + tests (tear properties) + tear model test + build
 ```
 
 Useful URL flags: `?view=list` (plain list), `?mood=dusk|day`, `?q=high|medium|low` (pin the quality tier), `?ao=0` (no SSAO), `?calm` (reduced motion), `?stats` (fps / draw calls overlay).
@@ -35,7 +35,7 @@ Useful URL flags: `?view=list` (plain list), `?mood=dusk|day`, `?q=high|medium|l
    - In `src/scene/themes.ts`, add the 3D build. It gets a `Kit` (merged toon geometry with baked AO), a `tick()` hook for animation, and `fx()` for particles.
    - In `src/theme-meta.ts`, add the accent colour, card tint and glyph used by labels and cards.
 3. Run `bun run thumbs` to capture `public/shots/<id>.jpg`. To skip the screenshot, set `thumbnail: false` and a themed tile is shown instead.
-4. Run `bun test`. It checks for unique ids, https URLs, implemented themes, no overlapping islands and that screenshots exist.
+4. Run `bun run test`. `siteProblems` (in `src/sites.ts`) checks for valid unique ids, https URLs that match `domainType`, card copy length and no overlapping islands; other tests check implemented themes and that screenshots exist.
 
 Layout: the islands sit on a single ring around the volcano, 40° apart, alternating radius 37 and 41. When you add a site, re-space the ring evenly (360° ÷ count), or start a second ring further out. The camera fit (`MAP_R` in `src/scene/rig.ts`) may need to grow with it. The ocean shader supports up to 15 islands (`MAX_ISLANDS` in `src/scene/ocean.ts`).
 
@@ -68,14 +68,25 @@ Layout: the islands sit on a single ring around the volcano, 40° apart, alterna
   - `prefers-reduced-motion` turns off particles, wind, camera glides and auto-eruptions.
   - With no WebGL or no JS, visitors get a static list that is baked into `index.html` at build time (good for SEO too).
 
+## Testing and CI
+
+- `bun run test`: `bun test tests`. Plain checks of the `sites` config, plus [tear](https://github.com/anomalyco/tear) properties for the site rules, label collision avoidance (`src/ui/labels.ts`) and the camera rig's focus, zoom-at-cursor and overview fit (`src/scene/rig.ts`).
+- `bun run test:model`: `tear test src/model/*.tear.ts`. A model test drives the hold-to-erupt easter egg (`src/scene/hold.ts`) with key, pointer and time sequences: a gesture opens About or erupts, never both.
+- A failing property prints a `PBT_REPLAY=tpbt1_…` line and a failing model test prints a `tear test … --replay tpbt1_…` command. Run either to reproduce the failure exactly.
+- GitHub Actions (`.github/workflows/ci.yml`) calls the shared [`blazewalker59/ci`](https://github.com/blazewalker59/ci) workflow. PRs and pushes to `main` run `bun run ci` with fixed seeds. A nightly run uses fresh seeds and a 10-minute model budget (`bun run nightly`).
+
 ## Deploy (Cloudflare Workers static assets)
+
+Deploys are manual for now: CI runs the gate only, because the repo has no Cloudflare secrets. From a clean checkout of `main`:
 
 ```sh
 bunx wrangler login
-bun run deploy            # vite build && wrangler deploy  →  blaze-red.<subdomain>.workers.dev
+bun run ship              # bun run ci, then wrangler deploy of the tested dist/, then smoke (/health + /)
 ```
 
-Then, in `wrangler.toml`, uncomment `routes` for `blaze.red` and `www.blaze.red` (both `custom_domain = true`) and deploy again. Wrangler attaches the custom domains on the `blaze.red` zone.
+To deploy from CI instead, add `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID` to a `production` environment. Then set `deploy: true` and `environment: production` in `.github/workflows/ci.yml`.
+
+`wrangler.toml` already routes `blaze.red` and `www.blaze.red` as custom domains on the `blaze.red` zone. `/health` is a static file (`public/health`).
 
 ### Mapping the app subdomains
 
