@@ -1,6 +1,8 @@
 import { about, sites, type Site } from "../sites";
 import { hostOf, thumbHtml } from "../list";
 import { themeMeta } from "../theme-meta";
+import { KeyHold } from "../scene/hold";
+import { stackLabels } from "./labels";
 import type { PickId, World } from "../scene/world";
 
 const esc = (s: string) =>
@@ -313,30 +315,28 @@ export class UI {
 
   /** Keyboard version of the hold easter egg: hold Enter/Space on the volcano; a quick press opens About. */
   private bindVolcanoKeys(b: HTMLElement) {
-    let holding = false;
     const isKey = (e: KeyboardEvent) => e.key === "Enter" || e.key === " ";
+    const hold = new KeyHold(
+      {
+        startCharge: () => this.world.chargeVolcano(true),
+        stopCharge: () => this.world.chargeVolcano(false),
+      },
+      () => {
+        this.returnFocus = b;
+        this.open("volcano");
+      },
+    );
     b.addEventListener("keydown", (e) => {
       if (!isKey(e)) return;
       e.preventDefault();
-      if (e.repeat || holding) return;
-      holding = true;
-      this.world.chargeVolcano(true);
+      hold.down(e.repeat);
     });
     b.addEventListener("keyup", (e) => {
-      if (!isKey(e) || !holding) return;
+      if (!isKey(e) || !hold.holding) return;
       e.preventDefault();
-      holding = false;
-      if (!this.world.chargeVolcano(false)) {
-        this.returnFocus = b;
-        this.open("volcano");
-      }
+      hold.up();
     });
-    b.addEventListener("blur", () => {
-      if (holding) {
-        holding = false;
-        this.world.chargeVolcano(false);
-      }
-    });
+    b.addEventListener("blur", () => hold.blur());
   }
 
   // ── misc ──
@@ -468,25 +468,13 @@ export class UI {
       if (!p || !box) continue;
       items.push({ id, l, x: p.x, y: p.y, w: box.w, h: box.h, box });
     }
-    items.sort((a, b) => b.y - a.y);
-    const gap = 4;
-    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
-    for (const it of items) {
-      const x0 = it.x - it.w / 2 - gap,
-        x1 = it.x + it.w / 2 + gap;
-      let bottom = it.y;
-      for (let guard = 0; guard < 12; guard++) {
-        const top = bottom - it.h;
-        const hit = placed.find((r) => x0 < r.x1 && x1 > r.x0 && top < r.y1 && bottom > r.y0);
-        if (!hit) break;
-        bottom = hit.y0 - gap;
-      }
-      placed.push({ x0, x1, y0: bottom - it.h, y1: bottom });
-      const target = bottom - it.y; // ≤ 0 (upward)
+    const targets = stackLabels(items);
+    items.forEach((it, i) => {
+      const target = targets[i]!; // ≤ 0 (upward)
       it.box.off += (target - it.box.off) * 0.35;
       if (Math.abs(target - it.box.off) < 0.5) it.box.off = target;
       it.l.style.transform = `translate3d(${it.x.toFixed(1)}px, ${(it.y + it.box.off).toFixed(1)}px, 0) translate(-50%, -100%)`;
-    }
+    });
   }
 
   private loop = () => {

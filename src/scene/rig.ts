@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { isTap, TAP_SLOP_PX } from "./hold";
 import { pointScale } from "./particles";
 
 const ELEV = Math.atan(1 / Math.SQRT2); // true isometric ≈ 35.26°
@@ -187,7 +188,7 @@ export class IsoRig {
       }
       const dx = e.clientX - p.x,
         dy = e.clientY - p.y;
-      if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) this.moved = true;
+      if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > TAP_SLOP_PX) this.moved = true;
       if (this.pointers.size === 1) {
         if (this.moved) {
           this.pan(dx, dy);
@@ -217,7 +218,7 @@ export class IsoRig {
       const p = this.pointers.get(e.pointerId);
       this.pointers.delete(e.pointerId);
       el.style.cursor = "";
-      if (p && !this.moved && this.pointers.size === 0 && performance.now() - p.t < 500)
+      if (p && isTap(this.moved, this.pointers.size, performance.now() - p.t))
         this.ev.onTap(e.clientX, e.clientY, e.pointerType);
     };
     el.addEventListener("pointerup", up);

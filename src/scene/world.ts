@@ -8,6 +8,7 @@ import { buildOcean, MAX_ISLANDS, oceanUniforms } from "./ocean";
 import { createParticles } from "./particles";
 import { Post, type Tier } from "./post";
 import { IsoRig } from "./rig";
+import { PointerHold } from "./hold";
 import { buildVolcano } from "./volcano";
 
 export type PickId = string | "volcano" | null;
@@ -209,29 +210,19 @@ export class World {
 
   /** Pointer hold on the volcano (mouse or long-press), cancelled by moving or releasing early. */
   private bindHold(el: HTMLElement) {
-    let id: number | null = null,
-      sx = 0,
-      sy = 0;
-    const end = () => {
-      if (id !== null) {
-        id = null;
-        this.volcano.stopCharge();
-      }
-    };
-    el.addEventListener("pointerdown", (e) => {
-      if (id !== null || !e.isPrimary || this.pick(e.clientX, e.clientY) !== "volcano") return;
-      id = e.pointerId;
-      sx = e.clientX;
-      sy = e.clientY;
-      this.volcano.startCharge();
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (e.pointerId === id && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) end();
-    });
+    const hold = new PointerHold(this.volcano);
+    el.addEventListener("pointerdown", (e) =>
+      hold.down(
+        e.pointerId,
+        e.clientX,
+        e.clientY,
+        e.isPrimary,
+        this.pick(e.clientX, e.clientY) === "volcano",
+      ),
+    );
+    el.addEventListener("pointermove", (e) => hold.move(e.pointerId, e.clientX, e.clientY));
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"] as const)
-      el.addEventListener(ev, (e) => {
-        if (e.pointerId === id) end();
-      });
+      el.addEventListener(ev, (e) => hold.end(e.pointerId));
     // long-press on touch must not pop the context menu / selection
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }

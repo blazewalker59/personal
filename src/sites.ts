@@ -155,3 +155,55 @@ export const about = {
     "An archipelago of things I've built: sports, food, books and TV, made with AI and a lot of fun.",
   links: [] as { label: string; url: string }[],
 };
+
+/** Map-spacing constants mirrored from the scene (volcano beach radius, island beach radius). */
+const VOLCANO_R = 15.5 * 1.12;
+const islandR = (size = 1) => 7 * size * 1.12; // beach radius incl. outline wobble headroom
+
+export type SiteRule =
+  | "slug"
+  | "duplicate-id"
+  | "https"
+  | "domain-type"
+  | "name"
+  | "description"
+  | "volcano-overlap"
+  | "island-overlap";
+
+/**
+ * Every rule an entry in `sites` must follow, as a list of problems (empty = valid).
+ * `bun test` runs it on the real config; add a rule here rather than a one-off test.
+ */
+export function siteProblems(list: readonly Site[]): { id: string; rule: SiteRule }[] {
+  const out: { id: string; rule: SiteRule }[] = [];
+  const seen = new Set<string>();
+  for (const [i, s] of list.entries()) {
+    if (!/^[a-z0-9-]+$/.test(s.id)) out.push({ id: s.id, rule: "slug" });
+    if (seen.has(s.id)) out.push({ id: s.id, rule: "duplicate-id" });
+    seen.add(s.id);
+    let url: URL | null = null;
+    try {
+      url = new URL(s.url);
+    } catch {
+      /* reported below */
+    }
+    if (url?.protocol !== "https:") out.push({ id: s.id, rule: "https" });
+    else if (
+      s.domainType === "blaze-subdomain"
+        ? !url.hostname.endsWith(".blaze.red")
+        : url.hostname.endsWith("blaze.red")
+    )
+      out.push({ id: s.id, rule: "domain-type" });
+    if (s.name.trim().length === 0) out.push({ id: s.id, rule: "name" });
+    if (s.description.length <= 10 || s.description.length > 140)
+      out.push({ id: s.id, rule: "description" });
+    if (Math.hypot(...s.position) <= VOLCANO_R + islandR(s.size))
+      out.push({ id: s.id, rule: "volcano-overlap" });
+    for (const o of list.slice(0, i)) {
+      const d = Math.hypot(s.position[0] - o.position[0], s.position[1] - o.position[1]);
+      if (d <= islandR(s.size) + islandR(o.size) + 4)
+        out.push({ id: s.id, rule: "island-overlap" });
+    }
+  }
+  return out;
+}

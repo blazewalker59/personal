@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ChargeHold } from "./hold";
 import { Kit, prepare } from "./kit";
 import { makeToon, shared, swayDepthMat, toonMat } from "./materials";
 import { createParticles } from "./particles";
@@ -168,7 +169,12 @@ function riverGeometry(a0: number, hTop: number, hEnd: number) {
   return g;
 }
 
-export function buildVolcano(): Volcano {
+export interface VolcanoOptions {
+  /** Wall clock in ms for the hold-to-erupt charge (tests inject their own). */
+  now?: () => number;
+}
+
+export function buildVolcano(opts: VolcanoOptions = {}): Volcano {
   const group = new THREE.Group();
   group.name = "volcano";
   const rng = mulberry32(59);
@@ -391,12 +397,9 @@ export function buildVolcano(): Volcano {
   let phaseT = 0;
   let hl = 0,
     hlT = 0;
-  const HOLD = 0.7; // seconds of holding to erupt
-  let charging = false,
-    charge = 0,
-    fired = false,
-    chargeStart = 0;
-  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  const hold = new ChargeHold(
+    opts.now ?? (() => (typeof performance !== "undefined" ? performance.now() : Date.now())),
+  );
   const burst = () => {
     phase = "burst";
     phaseT = 0;
@@ -441,19 +444,13 @@ export function buildVolcano(): Volcano {
       phaseT = 0;
     },
     get charge() {
-      return charge;
+      return hold.charge;
     },
     startCharge() {
-      if (phase === "burst") return;
-      charging = true;
-      fired = false;
-      chargeStart = now() - charge * HOLD * 1000; // resume from any leftover glow
+      hold.start(phase === "burst");
     },
     stopCharge() {
-      charging = false;
-      const f = fired;
-      fired = false;
-      return f;
+      return hold.stop();
     },
     setAuto(on) {
       auto = on;
@@ -498,15 +495,8 @@ export function buildVolcano(): Volcano {
         eu.uniforms.uSpeed!.value = 0.22;
       }
       // hold-to-erupt: charge builds a rumble + glow; full charge skips straight to the burst
-      if (charging && !fired && phase !== "burst") {
-        // wall-clock based so slow frames can't stretch the hold
-        charge = Math.min(1, (now() - chargeStart) / (HOLD * 1000));
-        if (charge >= 1) {
-          fired = true;
-          charge = 0;
-          burst();
-        }
-      } else charge = Math.max(0, charge - dt * 3);
+      if (hold.tick(dt, phase === "burst")) burst();
+      const charge = hold.charge;
       if (charge > 0) {
         shake = Math.max(shake, 0.12 + charge * charge * 0.55);
         heat.value += charge * 0.6;
