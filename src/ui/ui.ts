@@ -207,8 +207,7 @@ export class UI {
     this.cardFrame(
       `<p class="card__kicker"><span class="pip" aria-hidden="true">🌋</span>The volcano at the centre</p>
       <h2 id="card-title" tabindex="-1">${esc(about.title)}</h2>
-      <p class="card__tagline">${esc(about.tagline)}</p>
-      <p class="card__desc">${esc(about.body)}</p>
+      ${about.paragraphs.map((p) => `<p class="card__desc card__desc--about">${esc(p)}</p>`).join("")}
       ${links ? `<p class="card__links">${links}</p>` : ""}
       <div class="card__foot">
         <span class="card__host">${sites.length} islands and counting</span>

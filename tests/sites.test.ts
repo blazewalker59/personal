@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { sites } from "../src/sites";
+import { readFileSync } from "node:fs";
+import { about, sites } from "../src/sites";
 import { themeMeta } from "../src/theme-meta";
 import { themes } from "../src/scene/themes";
 import { MAX_ISLANDS } from "../src/scene/ocean";
@@ -65,5 +66,17 @@ describe("sites config", () => {
       if (s.thumbnail === false) continue;
       expect(existsSync(join(root, "public/shots", `${s.id}.jpg`))).toBe(true);
     }
+  });
+
+  test("no placeholder copy can reach the page", () => {
+    const bad = /\b(todo|tbd|lorem|ipsum|placeholder|coming soon|fill (this|me) in|edit me|write this)\b/i;
+    const copy = [
+      about.title, about.summary, ...about.paragraphs, ...about.links.map((l) => l.label),
+      ...sites.flatMap((s) => [s.name, s.description, ...s.tags]),
+      ...Object.values(themeMeta).map((m) => m.motto),
+      readFileSync(join(root, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, ""),
+      readFileSync(join(root, "public/404.html"), "utf8"),
+    ];
+    for (const text of copy) expect(text).not.toMatch(bad);
   });
 });

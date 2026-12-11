@@ -43,7 +43,7 @@ Layout: the islands sit on a single ring around the volcano, 40° apart, alterna
 
 ## Editing the "about" copy
 
-`about` in `src/sites.ts` drives the volcano card and the list header. It is **placeholder text (marked TODO)**, so replace it with your own words.
+`about` in `src/sites.ts` drives the volcano card, the list header and the page's meta/OG description (`about.summary`, injected into `index.html` at build time).
 
 ## How it's built
 
@@ -109,4 +109,4 @@ The Playwright scripts use `PLAYWRIGHT_CHROMIUM` if it's set, then a cached Chro
 
 ## License
 
-TODO: no license chosen yet, so for now all rights are reserved by default. Pick one before inviting reuse, e.g. MIT for the code. The site copy and screenshots may deserve different terms.
+No license has been chosen yet, so all rights are reserved by default. If you add one, MIT would suit the code; the site copy and screenshots may deserve different terms.

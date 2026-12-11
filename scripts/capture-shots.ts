@@ -126,6 +126,21 @@ const jobs: Record<string, () => Promise<void>> = {
     await page.screenshot({ path: `${outDir}/low-tier.png` });
     await page.close();
   },
+  async "about"() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    await open(page, "?q=high&mood=day");
+    await page.evaluate(() => (window as any).__blaze.ui.open("volcano"));
+    await settle(page, 4200);
+    await page.screenshot({ path: `${outDir}/desktop-about.png` });
+    await page.close();
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const m = await ctx.newPage();
+    await open(m, "?q=medium&mood=day");
+    await m.evaluate(() => (window as any).__blaze.ui.open("volcano"));
+    await settle(m, 4200);
+    await m.screenshot({ path: `${outDir}/mobile-about.png` });
+    await ctx.close();
+  },
   async "islands-day"() { await islandCloseups("day"); },
   async "islands-dusk"() { await islandCloseups("dusk"); },
   async "fallback-list"() {

@@ -36,8 +36,8 @@ export function listHtml(): string {
   return `<section class="list" id="list" aria-labelledby="list-title">
   <header class="list__head">
     <h1 id="list-title"><span class="wordmark">blaze<span>.red</span></span></h1>
-    <p class="list__lede">${esc(about.title)} — ${esc(about.tagline)}</p>
-    <p class="list__sub">${esc(about.body)}</p>
+    <p class="list__lede">${esc(about.title)}</p>
+${about.paragraphs.map((p) => `    <p class="list__sub">${esc(p)}</p>`).join("\n")}
   </header>
   <ul class="sites">
 ${sites.map(siteCardHtml).join("\n")}
