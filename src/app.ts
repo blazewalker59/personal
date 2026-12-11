@@ -35,7 +35,9 @@ export function start(params: URLSearchParams) {
     onInteract: () => ui?.interacted(),
   });
   ui = new UI(world, uiRoot);
-  rmQuery.addEventListener("change", (e) => world.setReducedMotion(e.matches || params.has("calm")));
+  rmQuery.addEventListener("change", (e) =>
+    world.setReducedMotion(e.matches || params.has("calm")),
+  );
   document.documentElement.classList.add("ready");
 
   // Small hook for automated screenshots / debugging.

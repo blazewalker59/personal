@@ -31,9 +31,14 @@ const q = new THREE.Quaternion();
 const e = new THREE.Euler();
 
 /** Prepare an arbitrary geometry for merging: non-indexed, position/normal/color/aSway only. */
-export function prepare(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, opts: PartOpts = {}) {
+export function prepare(
+  geo: THREE.BufferGeometry,
+  color: THREE.ColorRepresentation,
+  opts: PartOpts = {},
+) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal") g.deleteAttribute(name);
+  for (const name of Object.keys(g.attributes))
+    if (name !== "position" && name !== "normal") g.deleteAttribute(name);
   if (!g.attributes.normal) g.computeVertexNormals();
 
   const s = opts.scale ?? 1;
@@ -114,7 +119,11 @@ export class Kit {
 }
 
 /** A standalone (animatable) mesh using the shared materials. */
-export function part(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, opts: PartOpts = {}): THREE.Mesh {
+export function part(
+  geo: THREE.BufferGeometry,
+  color: THREE.ColorRepresentation,
+  opts: PartOpts = {},
+): THREE.Mesh {
   const g = prepare(geo, color, { ...opts, pos: undefined, rot: undefined, scale: undefined });
   const mesh = new THREE.Mesh(g, opts.glow ? glowMat : toonMat);
   if (opts.pos) mesh.position.set(...opts.pos);
@@ -136,23 +145,35 @@ export function compound(build: (k: Kit) => void): THREE.Group {
 }
 
 // ── Primitive shorthands (low-poly) ───────────────────────────────────────
-export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
-export const cyl = (rt: number, rb: number, h: number, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, h / 2, 0);
-export const cone = (r: number, h: number, seg = 7) => new THREE.ConeGeometry(r, h, seg).translate(0, h / 2, 0);
+export const box = (w: number, h: number, d: number) =>
+  new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
+export const cyl = (rt: number, rb: number, h: number, seg = 8) =>
+  new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, h / 2, 0);
+export const cone = (r: number, h: number, seg = 7) =>
+  new THREE.ConeGeometry(r, h, seg).translate(0, h / 2, 0);
 export const ball = (r: number, detail = 0) => new THREE.IcosahedronGeometry(r, detail);
-export const torus = (r: number, t: number, rs = 6, ts = 18, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, rs, ts, arc);
+export const torus = (r: number, t: number, rs = 6, ts = 18, arc = Math.PI * 2) =>
+  new THREE.TorusGeometry(r, t, rs, ts, arc);
 
 /** Rounded "toy" block: a box with chamfered edges via a beveled extrude. */
 export function roundBox(w: number, h: number, d: number, bevel = 0.12): THREE.BufferGeometry {
   const b = Math.min(bevel, w / 3, d / 3, h / 3);
   const shape = new THREE.Shape();
-  const x = w / 2 - b, z = d / 2 - b;
+  const x = w / 2 - b,
+    z = d / 2 - b;
   shape.moveTo(-x, -z);
   shape.lineTo(x, -z);
   shape.lineTo(x, z);
   shape.lineTo(-x, z);
   shape.closePath();
-  const g = new THREE.ExtrudeGeometry(shape, { depth: h - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 1, steps: 1 });
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: h - 2 * b,
+    bevelEnabled: true,
+    bevelSize: b,
+    bevelThickness: b,
+    bevelSegments: 1,
+    steps: 1,
+  });
   g.rotateX(-Math.PI / 2);
   g.translate(0, b, 0);
   return g;

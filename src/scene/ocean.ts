@@ -124,7 +124,10 @@ export function buildOcean(segments: number) {
   ocean.frustumCulled = false;
 
   // dark seabed so deep water reads deep, shelves read shallow
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#0b3d66" }));
+  const bed = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: "#0b3d66" }),
+  );
   bed.position.y = -6;
   const group = new THREE.Group();
   group.add(bed, ocean);

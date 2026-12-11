@@ -68,9 +68,13 @@ describe("sites config", () => {
   });
 
   test("no placeholder copy can reach the page", () => {
-    const bad = /\b(todo|tbd|lorem|ipsum|placeholder|coming soon|fill (this|me) in|edit me|write this)\b/i;
+    const bad =
+      /\b(todo|tbd|lorem|ipsum|placeholder|coming soon|fill (this|me) in|edit me|write this)\b/i;
     const copy = [
-      about.title, about.summary, ...about.paragraphs, ...about.links.map((l) => l.label),
+      about.title,
+      about.summary,
+      ...about.paragraphs,
+      ...about.links.map((l) => l.label),
       ...sites.flatMap((s) => [s.name, s.description]),
       readFileSync(join(root, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, ""),
       readFileSync(join(root, "public/404.html"), "utf8"),
@@ -79,8 +83,21 @@ describe("sites config", () => {
   });
 
   test("UI carries no fluff copy and no erupt button", () => {
-    const ui = readFileSync(join(root, "src/ui/ui.ts"), "utf8") + readFileSync(join(root, "src/list.ts"), "utf8") + readFileSync(join(root, "index.html"), "utf8");
-    for (const gone of ["Make it erupt", "data-act=\"erupt\"", "islands and counting", "The volcano at the centre", "card__kicker", "Sea chart", "an archipelago of things", "Island ${", "Drag to sail"]) {
+    const ui =
+      readFileSync(join(root, "src/ui/ui.ts"), "utf8") +
+      readFileSync(join(root, "src/list.ts"), "utf8") +
+      readFileSync(join(root, "index.html"), "utf8");
+    for (const gone of [
+      "Make it erupt",
+      'data-act="erupt"',
+      "islands and counting",
+      "The volcano at the centre",
+      "card__kicker",
+      "Sea chart",
+      "an archipelago of things",
+      "Island ${",
+      "Drag to sail",
+    ]) {
       expect(ui).not.toContain(gone);
     }
     expect(about.title).toBe("Hi, I'm Blaze");
@@ -93,7 +110,11 @@ describe("volcano easter egg", () => {
   const step = async (v: ReturnType<typeof buildVolcano>, secs: number) => {
     const end = performance.now() + secs * 1000;
     let t = 0;
-    while (performance.now() < end) { await Bun.sleep(20); t += 0.02; v.update(t, 0.02); }
+    while (performance.now() < end) {
+      await Bun.sleep(20);
+      t += 0.02;
+      v.update(t, 0.02);
+    }
   };
 
   test("holding ~700ms erupts", async () => {

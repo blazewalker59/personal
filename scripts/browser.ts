@@ -11,6 +11,11 @@ export async function launch() {
   const executablePath = candidates.find((p) => existsSync(p));
   return chromium.launch({
     executablePath,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"],
+    args: [
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--ignore-gpu-blocklist",
+      "--enable-webgl",
+    ],
   });
 }

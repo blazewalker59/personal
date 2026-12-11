@@ -10,7 +10,10 @@ const H = 13.5; // cone height above the grass
 const RB = 11.5; // base radius
 const RT = 3.4; // crater radius
 
-const noise = (a: number, h: number) => 0.07 * Math.sin(5 * a + 1.3) + 0.05 * Math.sin(9 * a + h * 0.7) + 0.04 * Math.sin(3 * a - h * 1.1);
+const noise = (a: number, h: number) =>
+  0.07 * Math.sin(5 * a + 1.3) +
+  0.05 * Math.sin(9 * a + h * 0.7) +
+  0.04 * Math.sin(3 * a - h * 1.1);
 /** Cone surface radius at angle a and height h (above grass). */
 const surfR = (a: number, h: number) => {
   const t = THREE.MathUtils.clamp(h / H, 0, 1);
@@ -94,11 +97,14 @@ export interface Volcano {
 }
 
 function coneGeometry() {
-  const seg = 28, hs = 9;
+  const seg = 28,
+    hs = 9;
   const g = new THREE.CylinderGeometry(1, 1, 1, seg, hs, true);
   const pos = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i);
     const a = Math.atan2(z, x);
     const h = (y + 0.5) * H;
     const r = surfR(a, h);
@@ -125,7 +131,8 @@ function paintCone(g: THREE.BufferGeometry) {
     const t = THREE.MathUtils.clamp((pos.getY(i) - TOP_Y) / H, 0, 1);
     let k = 0;
     while (k < stops.length - 2 && t > stops[k + 1]![0]) k++;
-    const [t0, c0] = stops[k]!, [t1, c1] = stops[k + 1]!;
+    const [t0, c0] = stops[k]!,
+      [t1, c1] = stops[k + 1]!;
     c.copy(c0).lerp(c1, THREE.MathUtils.smoothstep(t, t0, t1));
     const ao = 0.75 + 0.25 * Math.min(1, t * 5);
     col.setXYZ(i, c.r * ao, c.g * ao, c.b * ao);
@@ -134,7 +141,9 @@ function paintCone(g: THREE.BufferGeometry) {
 
 function riverGeometry(a0: number, hTop: number, hEnd: number) {
   const n = 26;
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const pos: number[] = [],
+    uv: number[] = [],
+    idx: number[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const h = THREE.MathUtils.lerp(hTop, hEnd, t);
@@ -147,7 +156,10 @@ function riverGeometry(a0: number, hTop: number, hEnd: number) {
       pos.push(Math.cos(aa) * rr, h + TOP_Y - 0.3 + 0.05, Math.sin(aa) * rr);
       uv.push(s < 0 ? 0 : 1, t * 3);
     }
-    if (i < n) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    if (i < n) {
+      const b = i * 2;
+      idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -164,17 +176,38 @@ export function buildVolcano(): Volcano {
   const R = 15.5;
   const kit = new Kit();
   // black-sand beaches and dark volcanic rock under a lush palm ring
-  buildBase(kit, outline, R, { sand: "#3b3539", wetSand: "#1f3a40", dirt: "#3a2f2e", grass: "#5fbf48", cliff: "#2e2626" }, rng, false);
+  buildBase(
+    kit,
+    outline,
+    R,
+    { sand: "#3b3539", wetSand: "#1f3a40", dirt: "#3a2f2e", grass: "#5fbf48", cliff: "#2e2626" },
+    rng,
+    false,
+  );
   // palm ring + boulders
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + rng() * 0.3;
     const r = outline(a) * R * range(rng, 0.76, 0.84);
     if (r < RB + 0.8) continue;
-    tree(kit, rng, [Math.cos(a) * r, TOP_Y, Math.sin(a) * r], i % 3 ? { kind: "palm", leaves: ["#3fae4a", "#58c454"], trunk: "#a87a4e" } : { kind: "round", leaves: ["#4aa843", "#79cf55"] }, 0.95);
+    tree(
+      kit,
+      rng,
+      [Math.cos(a) * r, TOP_Y, Math.sin(a) * r],
+      i % 3
+        ? { kind: "palm", leaves: ["#3fae4a", "#58c454"], trunk: "#a87a4e" }
+        : { kind: "round", leaves: ["#4aa843", "#79cf55"] },
+      0.95,
+    );
   }
   for (let i = 0; i < 10; i++) {
     const a = rng() * Math.PI * 2;
-    rock(kit, rng, [Math.cos(a) * (RB + 0.4), TOP_Y - 0.1, Math.sin(a) * (RB + 0.4)], "#5a4038", range(rng, 0.8, 1.6));
+    rock(
+      kit,
+      rng,
+      [Math.cos(a) * (RB + 0.4), TOP_Y - 0.1, Math.sin(a) * (RB + 0.4)],
+      "#5a4038",
+      range(rng, 0.8, 1.6),
+    );
   }
   group.add(kit.build("volcano-base"));
   group.add(foamRing(outline, R, 3.1));
@@ -189,7 +222,12 @@ export function buildVolcano(): Volcano {
 
   // crater lip + inner wall (double-sided, flat toon)
   const top = H + TOP_Y - 0.3;
-  const lipProfile = [new THREE.Vector2(RT * 1.02, top - 0.05), new THREE.Vector2(RT * 0.98, top + 0.35), new THREE.Vector2(RT * 0.86, top + 0.2), new THREE.Vector2(RT * 0.82, top - 1.3)];
+  const lipProfile = [
+    new THREE.Vector2(RT * 1.02, top - 0.05),
+    new THREE.Vector2(RT * 0.98, top + 0.35),
+    new THREE.Vector2(RT * 0.86, top + 0.2),
+    new THREE.Vector2(RT * 0.82, top - 1.3),
+  ];
   const lipG = new THREE.LatheGeometry(lipProfile, 28);
   const lipMat = makeToon({ vertexColors: true, side: THREE.DoubleSide }, "toon-lip");
   const lipP = prepare(lipG, "#3d2c2c", { ao: 0 });
@@ -209,13 +247,19 @@ export function buildVolcano(): Volcano {
   const heat = { value: 1 };
   const lavaMat = (mode: number) =>
     new THREE.ShaderMaterial({
-      vertexShader: lavaVert, fragmentShader: lavaFrag, fog: true, toneMapped: false,
+      vertexShader: lavaVert,
+      fragmentShader: lavaFrag,
+      fog: true,
+      toneMapped: false,
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMode: { value: mode } }]),
     });
   const poolMat = lavaMat(1);
   poolMat.uniforms.uTime = shared.uTime;
   poolMat.uniforms.uHeat = heat;
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(RT * 0.84, 32).rotateX(-Math.PI / 2), poolMat);
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(RT * 0.84, 32).rotateX(-Math.PI / 2),
+    poolMat,
+  );
   pool.position.y = top - 0.55;
   group.add(pool);
 
@@ -225,7 +269,11 @@ export function buildVolcano(): Volcano {
   riverMat.polygonOffset = true;
   riverMat.polygonOffsetFactor = -2;
   const riverEnds: THREE.Vector3[] = [];
-  for (const [a, end] of [[0.55, 2.0], [2.5, 3.2], [4.2, 1.2]] as const) {
+  for (const [a, end] of [
+    [0.55, 2.0],
+    [2.5, 3.2],
+    [4.2, 1.2],
+  ] as const) {
     const g = riverGeometry(a, H - 0.15, end);
     const m = new THREE.Mesh(g, riverMat);
     group.add(m);
@@ -238,16 +286,46 @@ export function buildVolcano(): Volcano {
   const light = new THREE.PointLight("#ff8a33", 40, 20, 1.6);
   light.position.set(0, top + 1.5, 0);
   group.add(light);
-  const ra = 0.55, rh = H * 0.45;
+  const ra = 0.55,
+    rh = H * 0.45;
   const riverLight = new THREE.PointLight("#ff7a26", 16, 8, 1.8);
-  riverLight.position.set(Math.cos(ra) * (surfR(ra, rh) + 1.6), rh + TOP_Y + 0.6, Math.sin(ra) * (surfR(ra, rh) + 1.6));
+  riverLight.position.set(
+    Math.cos(ra) * (surfR(ra, rh) + 1.6),
+    rh + TOP_Y + 0.6,
+    Math.sin(ra) * (surfR(ra, rh) + 1.6),
+  );
   group.add(riverLight);
 
   // ── FX ──
   const fx: THREE.Object3D[] = [];
-  const embers = createParticles({ count: 90, origin: [0, top - 0.4, 0], radius: RT * 0.7, height: 11, color: "#ffcf5a", color2: "#ff4a12", size: 0.32, speed: 0.22, mode: "rise", intensity: 2.6 });
+  const embers = createParticles({
+    count: 90,
+    origin: [0, top - 0.4, 0],
+    radius: RT * 0.7,
+    height: 11,
+    color: "#ffcf5a",
+    color2: "#ff4a12",
+    size: 0.32,
+    speed: 0.22,
+    mode: "rise",
+    intensity: 2.6,
+  });
   fx.push(embers);
-  for (const e of riverEnds) fx.push(createParticles({ count: 12, origin: [e.x, e.y, e.z], radius: 0.5, height: 3, color: "#ffffff", size: 1.1, speed: 0.2, mode: "rise", additive: false, intensity: 0.9 }));
+  for (const e of riverEnds)
+    fx.push(
+      createParticles({
+        count: 12,
+        origin: [e.x, e.y, e.z],
+        radius: 0.5,
+        height: 3,
+        color: "#ffffff",
+        size: 1.1,
+        speed: 0.2,
+        mode: "rise",
+        additive: false,
+        intensity: 0.9,
+      }),
+    );
 
   // smoke puffs (instanced)
   const SMOKE = 34;
@@ -255,25 +333,53 @@ export function buildVolcano(): Volcano {
   const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), smokeMat, SMOKE);
   smoke.castShadow = true;
   smoke.frustumCulled = false;
-  const puffs = Array.from({ length: SMOKE }, () => ({ age: 1e9, life: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), s: 1, dark: 0 }));
-  const lightSmoke = new THREE.Color("#f1ebe6"), darkSmoke = new THREE.Color("#6b605c"), tmpC = new THREE.Color();
+  const puffs = Array.from({ length: SMOKE }, () => ({
+    age: 1e9,
+    life: 1,
+    p: new THREE.Vector3(),
+    v: new THREE.Vector3(),
+    s: 1,
+    dark: 0,
+  }));
+  const lightSmoke = new THREE.Color("#f1ebe6"),
+    darkSmoke = new THREE.Color("#6b605c"),
+    tmpC = new THREE.Color();
   fx.push(smoke);
 
   // lava bombs (instanced)
   const BOMBS = 26;
-  const bombMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ff7a1f").multiplyScalar(2.4), toneMapped: false });
+  const bombMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color("#ff7a1f").multiplyScalar(2.4),
+    toneMapped: false,
+  });
   const bombs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.35, 0), bombMat, BOMBS);
   bombs.frustumCulled = false;
-  const bombState = Array.from({ length: BOMBS }, () => ({ alive: false, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+  const bombState = Array.from({ length: BOMBS }, () => ({
+    alive: false,
+    p: new THREE.Vector3(),
+    v: new THREE.Vector3(),
+  }));
   fx.push(bombs);
   group.add(...fx);
 
-  const hit = new THREE.Mesh(new THREE.CylinderGeometry(RB, R, H + 4, 12).translate(0, (H + 4) / 2, 0), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(
+    new THREE.CylinderGeometry(RB, R, H + 4, 12).translate(0, (H + 4) / 2, 0),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
   hit.userData.siteId = "volcano";
   group.add(hit);
 
-  const ringMat = new THREE.MeshBasicMaterial({ color: "#ffd2a0", transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(R * 1.1, R * 1.16, 72).rotateX(-Math.PI / 2), ringMat);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: "#ffd2a0",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(R * 1.1, R * 1.16, 72).rotateX(-Math.PI / 2),
+    ringMat,
+  );
   ring.position.y = 0.2;
   group.add(ring);
 
@@ -283,15 +389,21 @@ export function buildVolcano(): Volcano {
   let nextAuto = 9 + Math.random() * 6;
   let phase: "idle" | "rumble" | "burst" = "idle";
   let phaseT = 0;
-  let hl = 0, hlT = 0;
+  let hl = 0,
+    hlT = 0;
   const HOLD = 0.7; // seconds of holding to erupt
-  let charging = false, charge = 0, fired = false, chargeStart = 0;
+  let charging = false,
+    charge = 0,
+    fired = false,
+    chargeStart = 0;
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   const burst = () => {
-    phase = "burst"; phaseT = 0;
+    phase = "burst";
+    phaseT = 0;
     for (const b of bombState) {
       b.alive = true;
-      const a = Math.random() * Math.PI * 2, sp = range(Math.random, 2.5, 7);
+      const a = Math.random() * Math.PI * 2,
+        sp = range(Math.random, 2.5, 7);
       b.p.set(0, top, 0);
       b.v.set(Math.cos(a) * sp, range(Math.random, 9, 17), Math.sin(a) * sp);
     }
@@ -304,22 +416,33 @@ export function buildVolcano(): Volcano {
     p.age = 0;
     p.life = range(Math.random, 4, 7) * (1 + big * 0.3);
     p.p.set((Math.random() - 0.5) * RT, top + 0.4, (Math.random() - 0.5) * RT);
-    p.v.set(0.6 + Math.random() * 0.6, 1.6 + Math.random() * 1.2 + big * 3, (Math.random() - 0.5) * 0.8);
+    p.v.set(
+      0.6 + Math.random() * 0.6,
+      1.6 + Math.random() * 1.2 + big * 3,
+      (Math.random() - 0.5) * 0.8,
+    );
     p.s = range(Math.random, 0.9, 1.5) * (1 + big);
     p.dark = dark;
   };
 
   const v: Volcano = {
-    group, hit, fx, riverLight,
+    group,
+    hit,
+    fx,
+    riverLight,
     labelAnchor: new THREE.Vector3(0, top + 6, 0),
     shake: 0,
-    get erupting() { return phase !== "idle"; },
+    get erupting() {
+      return phase !== "idle";
+    },
     erupt() {
       if (phase !== "idle") return;
       phase = "rumble";
       phaseT = 0;
     },
-    get charge() { return charge; },
+    get charge() {
+      return charge;
+    },
     startCharge() {
       if (phase === "burst") return;
       charging = true;
@@ -332,12 +455,19 @@ export function buildVolcano(): Volcano {
       fired = false;
       return f;
     },
-    setAuto(on) { auto = on; },
-    setHighlight(on) { hlT = on ? 1 : 0; },
+    setAuto(on) {
+      auto = on;
+    },
+    setHighlight(on) {
+      hlT = on ? 1 : 0;
+    },
     update(t, dt) {
       hl += (hlT - hl) * Math.min(1, dt * 8);
       ringMat.opacity = hl * (0.5 + Math.sin(t * 4) * 0.2);
-      if (auto && phase === "idle" && t > nextAuto) { v.erupt(); nextAuto = t + 22 + Math.random() * 14; }
+      if (auto && phase === "idle" && t > nextAuto) {
+        v.erupt();
+        nextAuto = t + 22 + Math.random() * 14;
+      }
       phaseT += dt;
       let shake = 0;
       const eu = embers.material as THREE.ShaderMaterial;
@@ -356,7 +486,10 @@ export function buildVolcano(): Volcano {
         riverLight.intensity = 16 + 16 * k;
         eu.uniforms.uIntensity!.value = 2.6 + 4 * k;
         eu.uniforms.uSpeed!.value = 0.22 + 0.5 * k;
-        if (phaseT > 4.5) { phase = "idle"; phaseT = 0; }
+        if (phaseT > 4.5) {
+          phase = "idle";
+          phaseT = 0;
+        }
       } else {
         heat.value = 1 + Math.sin(t * 1.3) * 0.08;
         light.intensity = 38 + Math.sin(t * 2.1) * 6 + Math.sin(t * 7.3) * 3;
@@ -368,20 +501,30 @@ export function buildVolcano(): Volcano {
       if (charging && !fired && phase !== "burst") {
         // wall-clock based so slow frames can't stretch the hold
         charge = Math.min(1, (now() - chargeStart) / (HOLD * 1000));
-        if (charge >= 1) { fired = true; charge = 0; burst(); }
+        if (charge >= 1) {
+          fired = true;
+          charge = 0;
+          burst();
+        }
       } else charge = Math.max(0, charge - dt * 3);
       if (charge > 0) {
         shake = Math.max(shake, 0.12 + charge * charge * 0.55);
         heat.value += charge * 0.6;
         light.intensity += charge * 70 + Math.sin(t * 38) * 12 * charge;
         riverLight.intensity += charge * 20;
-        eu.uniforms.uIntensity!.value = Math.max(eu.uniforms.uIntensity!.value as number, 2.6 + charge * 3);
+        eu.uniforms.uIntensity!.value = Math.max(
+          eu.uniforms.uIntensity!.value as number,
+          2.6 + charge * 3,
+        );
         if (Math.random() < dt * 10 * charge) spawnPuff(0.5, 0.2);
       }
       v.shake = shake;
 
       spawnT -= dt;
-      if (spawnT <= 0) { spawnPuff(0, 0); spawnT = 0.45; }
+      if (spawnT <= 0) {
+        spawnPuff(0, 0);
+        spawnT = 0.45;
+      }
       for (let i = 0; i < SMOKE; i++) {
         const p = puffs[i]!;
         if (p.age < p.life) {
@@ -398,7 +541,10 @@ export function buildVolcano(): Volcano {
         }
         dummy.updateMatrix();
         smoke.setMatrixAt(i, dummy.matrix);
-        smoke.setColorAt(i, tmpC.copy(lightSmoke).lerp(darkSmoke, p.dark * (1 - Math.min(1, p.age / p.life) * 0.6)));
+        smoke.setColorAt(
+          i,
+          tmpC.copy(lightSmoke).lerp(darkSmoke, p.dark * (1 - Math.min(1, p.age / p.life) * 0.6)),
+        );
       }
       smoke.instanceMatrix.needsUpdate = true;
       if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true;

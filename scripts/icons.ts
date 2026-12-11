@@ -14,14 +14,24 @@ const source = await Bun.file("public/favicon.svg").text();
 
 const fullBleed = (svg: string) => svg.replace(/(<rect id="tile"[^>]*?)\s+rx="[\d.]+"/, "$1");
 const scaleArt = (svg: string, k: number) =>
-  svg.replace('<g id="art">', `<g id="art" transform="translate(256 256) scale(${k}) translate(-256 -256)">`);
+  svg.replace(
+    '<g id="art">',
+    `<g id="art" transform="translate(256 256) scale(${k}) translate(-256 -256)">`,
+  );
 const small = (svg: string) =>
-  scaleArt(svg.replace(/<g class="detail">[\s\S]*?<\/g>/g, "").replace(/<(\w+) class="detail"[^>]*\/>/g, ""), 1.1);
+  scaleArt(
+    svg
+      .replace(/<g class="detail">[\s\S]*?<\/g>/g, "")
+      .replace(/<(\w+) class="detail"[^>]*\/>/g, ""),
+    1.1,
+  );
 
 const browser = await launch();
 async function png(svg: string, size: number): Promise<Buffer> {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<style>html,body{margin:0;background:transparent}svg{width:${size}px;height:${size}px;display:block}</style>${svg}`);
+  await page.setContent(
+    `<style>html,body{margin:0;background:transparent}svg{width:${size}px;height:${size}px;display:block}</style>${svg}`,
+  );
   const buf = await page.screenshot({ omitBackground: true });
   await page.close();
   return buf;
@@ -52,7 +62,14 @@ const write = async (name: string, data: Buffer) => {
 };
 
 const [i16, i32, i48] = await Promise.all([16, 32, 48].map((size) => png(small(source), size)));
-await write("favicon.ico", ico([{ size: 16, data: i16! }, { size: 32, data: i32! }, { size: 48, data: i48! }]));
+await write(
+  "favicon.ico",
+  ico([
+    { size: 16, data: i16! },
+    { size: 32, data: i32! },
+    { size: 48, data: i48! },
+  ]),
+);
 await write("favicon-32.png", i32!);
 await write("apple-touch-icon.png", await png(fullBleed(source), 180));
 await write("icon-192.png", await png(source, 192));

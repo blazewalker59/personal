@@ -57,7 +57,8 @@ export const sites: Site[] = [
     id: "sportsline",
     name: "Sportsline",
     url: "https://sportsline.dev",
-    description: "Live play-by-play across MLB, NBA, NFL, NHL and college — with predictions and fantasy in one feed.",
+    description:
+      "Live play-by-play across MLB, NBA, NFL, NHL and college — with predictions and fantasy in one feed.",
     theme: "stadium",
     position: polar(-70, 37),
     size: 1.15,
@@ -66,7 +67,8 @@ export const sites: Site[] = [
   {
     id: "crimeweb",
     name: "CrimeWeb",
-    description: "What the true crime programs just aired — and whether each case has been covered before.",
+    description:
+      "What the true crime programs just aired — and whether each case has been covered before.",
     theme: "crime",
     position: polar(-30, 41),
     url: "https://crimeweb.blaze.red",
@@ -76,7 +78,8 @@ export const sites: Site[] = [
     id: "dreamteam",
     name: "Dream Team",
     url: "https://dreamteam.blaze.red",
-    description: "Fantasy analytics for ESPN basketball, baseball and football leagues: matchups, standings, scouting, drafts.",
+    description:
+      "Fantasy analytics for ESPN basketball, baseball and football leagues: matchups, standings, scouting, drafts.",
     theme: "trophy",
     position: polar(10, 37),
     domainType: "blaze-subdomain",
@@ -85,7 +88,8 @@ export const sites: Site[] = [
     id: "npball",
     name: "npball",
     url: "https://npball.com",
-    description: "Nippon Professional Baseball in English — scores, standings, translated news and daily pick 'em.",
+    description:
+      "Nippon Professional Baseball in English — scores, standings, translated news and daily pick 'em.",
     theme: "ballpark-jp",
     position: polar(50, 41),
     domainType: "custom",
@@ -94,7 +98,8 @@ export const sites: Site[] = [
     id: "budgy",
     name: "Budgy",
     url: "https://budgy.bid",
-    description: "A shared household budget: see your spending, plan for bills and track balances together.",
+    description:
+      "A shared household budget: see your spending, plan for bills and track balances together.",
     theme: "coin-jars",
     position: polar(90, 37),
     domainType: "custom",
@@ -111,7 +116,8 @@ export const sites: Site[] = [
     id: "dinnertable",
     name: "dinnertable",
     url: "https://dinnertable.cc",
-    description: "The family recipe shelf: save the dishes that taste like home, share them at the table, and cook in stove mode.",
+    description:
+      "The family recipe shelf: save the dishes that taste like home, share them at the table, and cook in stove mode.",
     theme: "feast",
     position: polar(170, 37),
     domainType: "custom",
@@ -119,7 +125,8 @@ export const sites: Site[] = [
   {
     id: "tome",
     name: "Tome",
-    description: "Read. Collect. Share. Your reading life as a trading-card collection — log books, rip packs, build your own.",
+    description:
+      "Read. Collect. Share. Your reading life as a trading-card collection — log books, rip packs, build your own.",
     theme: "library",
     position: polar(210, 41),
     ...sub("tome"),
@@ -127,7 +134,8 @@ export const sites: Site[] = [
   {
     id: "bookworm",
     name: "Bookworm",
-    description: "Fly through a neon wormhole of books: the ones I've read, and suggestions from the genres I love.",
+    description:
+      "Fly through a neon wormhole of books: the ones I've read, and suggestions from the genres I love.",
     theme: "wormhole",
     position: polar(250, 37),
     ...sub("bookworm"),
@@ -143,6 +151,7 @@ export const about = {
     "Even building this site has been a blast 🌋",
   ],
   /** Short form for meta/OG descriptions. */
-  summary: "An archipelago of things I've built: sports, food, books and TV, made with AI and a lot of fun.",
+  summary:
+    "An archipelago of things I've built: sports, food, books and TV, made with AI and a lot of fun.",
   links: [] as { label: string; url: string }[],
 };

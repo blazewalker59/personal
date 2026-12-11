@@ -89,12 +89,12 @@ Also check each app's OAuth redirect URIs and allowed origins (Google sign-in, c
 
 ## Scripts
 
-| script | what |
-| --- | --- |
-| `bun run thumbs` | screenshot each live site → `public/shots/` |
-| `bun run shots [dir]` | render QA/marketing screenshots of the built site (headless Chromium + SwiftShader) |
-| `bun scripts/perf.ts` | rough fps probe on the local GPU |
-| `bun scripts/icons.ts` | rasterise `public/favicon.svg` into PNG icons |
+| script                 | what                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `bun run thumbs`       | screenshot each live site → `public/shots/`                                         |
+| `bun run shots [dir]`  | render QA/marketing screenshots of the built site (headless Chromium + SwiftShader) |
+| `bun scripts/perf.ts`  | rough fps probe on the local GPU                                                    |
+| `bun scripts/icons.ts` | rasterise `public/favicon.svg` into PNG icons                                       |
 
 The Playwright scripts use `PLAYWRIGHT_CHROMIUM` if it's set, then a cached Chrome for Testing if one exists, and otherwise run `bunx playwright install chromium`.
 

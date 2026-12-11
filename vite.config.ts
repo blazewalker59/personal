@@ -7,7 +7,10 @@ function staticList(): Plugin {
   return {
     name: "static-site-list",
     transformIndexHtml(html) {
-      const attr = about.summary.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      const attr = about.summary
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;");
       return html.replace("<!--SITE_LIST-->", listHtml()).replaceAll("__ABOUT_SUMMARY__", attr);
     },
   };
