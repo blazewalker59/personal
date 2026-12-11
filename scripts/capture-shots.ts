@@ -75,6 +75,14 @@ const jobs: Record<string, () => Promise<void>> = {
     await page.screenshot({ path: `${outDir}/desktop-closeup.png` });
     await page.close();
   },
+  async "desktop-volcano"() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    await open(page, "?q=high&mood=day");
+    await page.evaluate(() => { const b = (window as any).__blaze; b.world.volcano.setAuto(false); b.world.focus("volcano", { x: 0, y: 0 }); });
+    await settle(page, 4000);
+    await page.screenshot({ path: `${outDir}/desktop-volcano.png` });
+    await page.close();
+  },
   async "desktop-erupt"() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     await open(page, "?q=high&mood=dusk");

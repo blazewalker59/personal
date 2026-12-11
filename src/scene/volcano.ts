@@ -45,22 +45,25 @@ const lavaFrag = /* glsl */ `
     float edge = 1.0;
     if (uMode < 0.5) {
       p = vec2(vUv.x * 2.5, vUv.y * 14.0 - uTime * 1.1);
-      edge = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x);
+      edge = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
     } else {
       vec2 c = vUv - 0.5;
       float r = length(c), a = atan(c.y, c.x);
       p = vec2(a * 2.0 + uTime * 0.15, r * 7.0 - uTime * 0.4);
-      edge = 1.0 - smoothstep(0.38, 0.5, r) * 0.5;
+      edge = 1.0 - smoothstep(0.18, 0.5, r) * 0.85;
     }
     float n = fbm(p + fbm(p * 0.7 + uTime * 0.1));
-    vec3 deep = vec3(0.75, 0.06, 0.02);
-    vec3 hot = vec3(1.0, 0.42, 0.04);
-    vec3 white = vec3(1.0, 0.86, 0.36);
-    vec3 col = mix(deep, hot, smoothstep(0.3, 0.6, n));
-    col = mix(col, white, smoothstep(0.62, 0.82, n));
-    float crust = smoothstep(0.38, 0.22, n) * (uMode < 0.5 ? 0.85 : 0.7);
-    col = mix(col, vec3(0.16, 0.05, 0.04), crust);
-    col *= uHeat * mix(0.9, 3.2, edge);
+    // edge: 0 at the banks → 1 down the centre. Red-orange rim, hot orange-yellow core, thin crust only at the banks.
+    vec3 rim = vec3(0.95, 0.12, 0.01);
+    vec3 hot = vec3(1.0, 0.34, 0.02);
+    vec3 core = vec3(1.0, 0.6, 0.06);
+    float h = clamp(edge * 0.75 + n * 0.5, 0.0, 1.0);
+    vec3 col = mix(rim, hot, smoothstep(0.15, 0.55, h));
+    col = mix(col, core, smoothstep(0.62, 0.92, h));
+    float crust = smoothstep(0.32, 0.18, n) * (1.0 - edge) * 0.55;
+    col = mix(col, vec3(0.38, 0.09, 0.03), crust);
+    // brightness: HDR enough to bloom, capped so ACES keeps it orange-yellow rather than white (even mid-eruption)
+    col *= mix(1.0, uHeat, 0.3) * mix(1.05, 1.55, edge) * (uMode < 0.5 ? 1.22 : 1.0);
     gl_FragColor = vec4(col, 1.0);
     #include <fog_fragment>
     #include <tonemapping_fragment>
@@ -131,7 +134,7 @@ function riverGeometry(a0: number, hTop: number, hEnd: number) {
     const h = THREE.MathUtils.lerp(hTop, hEnd, t);
     const a = a0 + Math.sin(t * 5 + a0) * 0.08 + t * 0.12;
     const r = surfR(a, h) + 0.16;
-    const w = THREE.MathUtils.lerp(0.55, 1.1, t) / r;
+    const w = THREE.MathUtils.lerp(0.85, 1.5, t) / r;
     for (const s of [-1, 1]) {
       const aa = a + s * w * 0.5;
       const rr = surfR(aa, h) + 0.16;
@@ -225,11 +228,11 @@ export function buildVolcano(): Volcano {
   }
 
   // Lava throws warm light onto the slopes: one light in the crater, one hugging the front river.
-  const light = new THREE.PointLight("#ff6a1f", 40, 20, 1.6);
+  const light = new THREE.PointLight("#ff8a33", 40, 20, 1.6);
   light.position.set(0, top + 1.5, 0);
   group.add(light);
   const ra = 0.55, rh = H * 0.45;
-  const riverLight = new THREE.PointLight("#ff5a14", 16, 8, 1.8);
+  const riverLight = new THREE.PointLight("#ff7a26", 16, 8, 1.8);
   riverLight.position.set(Math.cos(ra) * (surfR(ra, rh) + 1.6), rh + TOP_Y + 0.6, Math.sin(ra) * (surfR(ra, rh) + 1.6));
   group.add(riverLight);
 
