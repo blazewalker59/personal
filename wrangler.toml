@@ -3,12 +3,12 @@
 name = "blaze-red"
 compatibility_date = "2026-12-01"
 
-[assets]
-directory = "./dist"
-not_found_handling = "404-page"
-
 # Custom domains: Wrangler creates the DNS records on the blaze.red zone.
 routes = [
   { pattern = "blaze.red", custom_domain = true },
   { pattern = "www.blaze.red", custom_domain = true },
 ]
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"
