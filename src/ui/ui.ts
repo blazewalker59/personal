@@ -271,13 +271,59 @@ export class UI {
     e.preventDefault();
   }
 
-  private loop = () => {
-    this.labelLayer.classList.toggle("is-compact", this.mobile.matches && this.world.rig.zoom < 1.7);
+  /** Per-label layout state: measured size + eased vertical offset from collision avoidance. */
+  private labelBox = new Map<string, { w: number; h: number; off: number }>();
+  private measureIn = 0;
+
+  /**
+   * Place labels at their projected anchors, then resolve overlaps: labels nearer the viewer
+   * (lower on screen) keep their spot; any label whose rect overlaps an already-placed one is
+   * stacked upward. Runs every frame, so it follows pans, zooms and 90° rotations.
+   */
+  private layoutLabels() {
+    const compact = this.mobile.matches && this.world.rig.zoom < 1.7;
+    if (this.labelLayer.classList.contains("is-compact") !== compact) {
+      this.labelLayer.classList.toggle("is-compact", compact);
+      this.measureIn = 0;
+    }
+    if (this.measureIn-- <= 0) {
+      // sizes only change with compact mode / fonts, so measure occasionally (layout reads are not free)
+      for (const [id, l] of this.labels) {
+        const chip = l.firstElementChild as HTMLElement;
+        const prev = this.labelBox.get(id);
+        this.labelBox.set(id, { w: chip.offsetWidth, h: chip.offsetHeight + 8, off: prev?.off ?? 0 });
+      }
+      this.measureIn = 60;
+    }
+    const items: { id: string; l: HTMLElement; x: number; y: number; w: number; h: number; box: { off: number } }[] = [];
     for (const [id, l] of this.labels) {
       const p = this.world.project(id);
-      if (!p) continue;
-      l.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      const box = this.labelBox.get(id);
+      if (!p || !box) continue;
+      items.push({ id, l, x: p.x, y: p.y, w: box.w, h: box.h, box });
     }
+    items.sort((a, b) => b.y - a.y);
+    const gap = 4;
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    for (const it of items) {
+      const x0 = it.x - it.w / 2 - gap, x1 = it.x + it.w / 2 + gap;
+      let bottom = it.y;
+      for (let guard = 0; guard < 12; guard++) {
+        const top = bottom - it.h;
+        const hit = placed.find((r) => x0 < r.x1 && x1 > r.x0 && top < r.y1 && bottom > r.y0);
+        if (!hit) break;
+        bottom = hit.y0 - gap;
+      }
+      placed.push({ x0, x1, y0: bottom - it.h, y1: bottom });
+      const target = bottom - it.y; // ≤ 0 (upward)
+      it.box.off += (target - it.box.off) * 0.35;
+      if (Math.abs(target - it.box.off) < 0.5) it.box.off = target;
+      it.l.style.transform = `translate3d(${it.x.toFixed(1)}px, ${(it.y + it.box.off).toFixed(1)}px, 0) translate(-50%, -100%)`;
+    }
+  }
+
+  private loop = () => {
+    this.layoutLabels();
     if (this.stats) { const s = this.world.stats(); this.stats.textContent = `${s.fps} fps · ${s.calls} calls · ${(s.triangles / 1000).toFixed(0)}k tris · ${s.tier} @${s.dpr}x`; }
     requestAnimationFrame(this.loop);
   };
