@@ -29,6 +29,21 @@ async function open(page: Page, query: string) {
 
 async function settle(page: Page, ms = 2500) { await page.waitForTimeout(ms); }
 
+/** One close-up per island (and the volcano), framed by the app's own focus glide. */
+async function islandCloseups(mood: "day" | "dusk") {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
+  await open(page, `?q=high&mood=${mood}`);
+  await page.addStyleTag({ content: ".chart,.hint{display:none!important}" });
+  const ids: string[] = await page.evaluate(() => ["volcano", ...[...(window as any).__blaze.world.islands.keys()]]);
+  await page.evaluate(() => (window as any).__blaze.world.volcano.setAuto(false));
+  for (const id of ids) {
+    await page.evaluate((i) => (window as any).__blaze.world.focus(i, { x: 0, y: 40 }), id);
+    await settle(page, 3200);
+    await page.screenshot({ path: `${outDir}/${id}-${mood}.png` });
+  }
+  await page.close();
+}
+
 const jobs: Record<string, () => Promise<void>> = {
   async "desktop-overview"() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
@@ -111,6 +126,8 @@ const jobs: Record<string, () => Promise<void>> = {
     await page.screenshot({ path: `${outDir}/low-tier.png` });
     await page.close();
   },
+  async "islands-day"() { await islandCloseups("day"); },
+  async "islands-dusk"() { await islandCloseups("dusk"); },
   async "fallback-list"() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     await page.goto(`${base}/?view=list`, { waitUntil: "networkidle" });

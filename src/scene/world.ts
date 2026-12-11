@@ -82,13 +82,17 @@ export class World {
 
     const isl = oceanUniforms.uIslands.value;
     isl[0]!.set(0, 0, 15.5);
+    oceanUniforms.uTints.value[0]!.set(0.12, 0.42, 0.5, 0.45); // darker teal over the black-sand shallows
     sites.slice(0, MAX_ISLANDS - 1).forEach((s, i) => {
       const island = buildIsland(s);
       this.islands.set(s.id, island);
       this.scene.add(island.group);
       this.hits.push(island.hit);
       for (const f of island.fx) { this.scene.add(f); this.fx.push(f); }
-      isl[i + 1]!.set(s.position[0], s.position[1], island.radius);
+      isl[i + 1]!.set(s.position[0], s.position[1], island.water.radius);
+      const tw = island.water;
+      oceanUniforms.uTints.value[i + 1]!.set(tw.tint.r, tw.tint.g, tw.tint.b, tw.strength);
+      oceanUniforms.uGlows.value[i + 1] = tw.glow;
     });
 
     // fireflies across the archipelago (dusk only)

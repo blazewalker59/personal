@@ -16,10 +16,16 @@ export interface PartOpts {
   sway?: number;
   /** Optional different colour for upward-facing faces (e.g. grass on a cliff). */
   top?: THREE.ColorRepresentation;
+  /**
+   * Per-face colour override (e.g. rock strata). Called per vertex with the vertex position,
+   * normal.y and the y of the triangle's centroid, so bands stay crisp per face.
+   */
+  colorFn?: (x: number, y: number, z: number, ny: number, cy: number) => THREE.ColorRepresentation;
 }
 
 const tmpColor = new THREE.Color();
 const tmpTop = new THREE.Color();
+const tmpFn = new THREE.Color();
 const m4 = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const e = new THREE.Euler();
@@ -55,7 +61,12 @@ export function prepare(geo: THREE.BufferGeometry, color: THREE.ColorRepresentat
     const t = THREE.MathUtils.smoothstep(y, bb.min.y, bb.min.y + aoH);
     let ao = 1 - aoStrength * (1 - t);
     if (ny < -0.4) ao *= 0.6; // underside occlusion
-    const c = opts.top !== undefined && ny > 0.55 ? tmpTop : tmpColor;
+    let c = opts.top !== undefined && ny > 0.55 ? tmpTop : tmpColor;
+    if (opts.colorFn) {
+      const b = i - (i % 3);
+      const cy = (pos.getY(b) + pos.getY(b + 1) + pos.getY(b + 2)) / 3;
+      c = tmpFn.set(opts.colorFn(pos.getX(i), y, pos.getZ(i), ny, cy));
+    }
     // occlusion darkens *and* cools (crevices shift toward blue-violet rather than grey)
     colors[i * 3] = c.r * ao * (0.78 + 0.22 * ao);
     colors[i * 3 + 1] = c.g * ao * (0.88 + 0.12 * ao);

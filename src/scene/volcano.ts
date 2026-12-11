@@ -157,7 +157,8 @@ export function buildVolcano(): Volcano {
   const outline = outlineFn(rng, 0.1);
   const R = 15.5;
   const kit = new Kit();
-  buildBase(kit, outline, R, { sand: "#f5d08c", wetSand: "#5fa59a", dirt: "#a66f44", grass: "#5fbf48", cliff: "#8c5a3c" }, rng, false);
+  // black-sand beaches and dark volcanic rock under a lush palm ring
+  buildBase(kit, outline, R, { sand: "#3b3539", wetSand: "#1f3a40", dirt: "#3a2f2e", grass: "#5fbf48", cliff: "#2e2626" }, rng, false);
   // palm ring + boulders
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + rng() * 0.3;

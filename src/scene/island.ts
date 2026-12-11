@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import type { Site } from "../sites";
-import { Kit, type V3 } from "./kit";
+import { Kit } from "./kit";
 import { shared } from "./materials";
-import { hashString, mulberry32, outlineFn, range } from "./rand";
-import { TOP_Y, buildBase, bush, rock, tree } from "./terrain";
+import { hashString, mulberry32, range } from "./rand";
+import { buildTerrain, bush, tree } from "./terrain";
 import { themes, type IslandCtx } from "./themes";
 
 export interface Island {
@@ -14,6 +14,8 @@ export interface Island {
   /** Where labels float (world). */
   labelAnchor: THREE.Vector3;
   radius: number;
+  /** Shallow-water look around this island (used by the ocean shader). */
+  water: { radius: number; tint: THREE.Color; strength: number; glow: number };
   update(t: number, dt: number): void;
   fx: THREE.Object3D[];
   setHighlight(on: boolean): void;
@@ -64,7 +66,7 @@ export function foamRing(outline: (t: number) => number, R: number, seed: number
         if (a < 0.02) discard;
         gl_FragColor = vec4(uFoam, a);
         #include <tonemapping_fragment>
-    #include <colorspace_fragment>
+        #include <colorspace_fragment>
       }`,
   });
   const mesh = new THREE.Mesh(g, mat);
@@ -80,54 +82,45 @@ export function buildIsland(site: Site): Island {
   const seed = hashString(site.id);
   const rng = mulberry32(seed);
   const R = BASE_RADIUS * (site.size ?? 1);
-  const outline = outlineFn(rng, theme.wobble ?? 0.14);
+  const spec = theme.terrain(R);
   const kit = new Kit();
   const group = new THREE.Group();
   group.name = `island:${site.id}`;
   const [wx, wz] = site.position;
   group.position.set(wx, 0, wz);
-  group.rotation.y = 0;
 
-  const plateau = buildBase(kit, outline, R, theme.ground, rng, theme.plateau);
+  const terrain = buildTerrain(kit, spec, R, rng);
+  const h = terrain.heightAt;
+  const clear = (x: number, z: number, pad = 0) => theme.clear.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + pad);
 
-  // scatter trees, bushes, rocks around the rim, keeping the centre clear for the landmark
-  const decor: V3[] = [];
-  const tries = theme.treeCount * 6;
-  for (let i = 0, placed = 0; i < tries && placed < theme.treeCount; i++) {
-    const a = rng() * Math.PI * 2;
-    const f = range(rng, theme.clearing, 0.95);
-    const r = outline(a) * R * 0.86 * f;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (plateau && Math.hypot(x - plateau.x, z - plateau.z) < plateau.r + 0.6) continue;
-    if (decor.some(([dx, , dz]) => Math.hypot(dx - x, dz - z) < 1.6)) continue;
-    decor.push([x, TOP_Y, z]);
-    placed++;
-    tree(kit, rng, [x, TOP_Y, z], theme.trees, 0.9);
-  }
-  for (let i = 0; i < 6; i++) {
-    const a = rng() * Math.PI * 2;
-    const r = outline(a) * R * range(rng, 0.88, 0.98);
-    rock(kit, rng, [Math.cos(a) * r, 0.3, Math.sin(a) * r], theme.ground.cliff, range(rng, 0.6, 1.2));
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = rng() * Math.PI * 2;
-    const r = outline(a) * R * range(rng, 0.65, 0.8);
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (decor.some(([dx, , dz]) => Math.hypot(dx - x, dz - z) < 1.0)) continue;
-    bush(kit, rng, [x, TOP_Y, z], theme.trees.kind === "crystal" ? "#4b3a7a" : theme.trees.kind === "dead" ? "#56685a" : "#4fa84a", range(rng, 0.8, 1.2));
-  }
-  if (plateau && theme.trees.kind !== "crystal") {
-    for (let i = 0; i < 2; i++) {
+  // scatter trees/bushes on flat ground, away from the landmark's keep-clear zones
+  const placed: [number, number][] = [];
+  const spot = (minGap: number, margin: number) => {
+    for (let tries = 0; tries < 40; tries++) {
       const a = rng() * Math.PI * 2;
-      tree(kit, rng, [plateau.x + Math.cos(a) * plateau.r * 0.6, plateau.y, plateau.z + Math.sin(a) * plateau.r * 0.6], theme.trees, 0.8);
+      const r = terrain.edge(a) * range(rng, 0.15, 0.95);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (h(x, z) < 0.2 || !terrain.flat(x, z, margin) || clear(x, z)) continue;
+      if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < minGap)) continue;
+      placed.push([x, z]);
+      return [x, z] as const;
     }
+    return null;
+  };
+  for (let i = 0; i < theme.treeCount; i++) {
+    const p = spot(1.5, 0.55);
+    if (p) tree(kit, rng, [p[0], h(p[0], p[1]), p[1]], theme.trees, theme.treeScale ?? 0.9);
+  }
+  if (theme.bushes) for (let i = 0; i < theme.bushes.count; i++) {
+    const p = spot(1.0, 0.45);
+    if (p) bush(kit, rng, [p[0], h(p[0], p[1]), p[1]], theme.bushes.color, range(rng, 0.8, 1.2));
   }
 
   const anim = new THREE.Group();
   const ticks: ((t: number, dt: number) => void)[] = [];
   const fx: THREE.Object3D[] = [];
   const ctx: IslandCtx = {
-    kit, anim, rng, R, top: TOP_Y, plateau,
+    kit, anim, rng, R, top: theme.top, h, terrain,
     tick: (fn) => ticks.push(fn),
     world: group.position.clone(),
     fx: (p) => fx.push(p),
@@ -136,28 +129,31 @@ export function buildIsland(site: Site): Island {
 
   group.add(kit.build(`kit:${site.id}`));
   group.add(anim);
-  group.add(foamRing(outline, R, (seed % 1000) / 100));
+  group.add(foamRing((t) => terrain.edge(t) / R, R, (seed % 1000) / 100));
 
   // highlight ring (shown on hover/focus)
+  const maxR = Math.max(...Array.from({ length: 24 }, (_, i) => terrain.edge((i / 24) * Math.PI * 2)));
   const ringMat = new THREE.MeshBasicMaterial({ color: "#fff4c2", transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-  const ringGeo = new THREE.RingGeometry(R * 1.12, R * 1.2, 64).rotateX(-Math.PI / 2);
+  const ringGeo = new THREE.RingGeometry(maxR * 1.1, maxR * 1.17, 64).rotateX(-Math.PI / 2);
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.position.y = 0.2;
   ring.renderOrder = 3;
   group.add(ring);
 
-  const hit = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.05, R * 1.1, theme.labelY, 12).translate(0, theme.labelY / 2 - 1, 0), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(maxR * 1.02, maxR * 1.05, theme.labelY, 12).translate(0, theme.labelY / 2 - 1, 0), new THREE.MeshBasicMaterial({ visible: false }));
   hit.userData.siteId = site.id;
   group.add(hit);
 
   const ringBase = new THREE.Color("#fff4c2");
   let hl = 0, hlTarget = 0;
+  const w = spec.water ?? { tint: "#000000", strength: 0 };
   return {
     site,
     group,
     hit,
     labelAnchor: new THREE.Vector3(wx, theme.labelY, wz),
     radius: R,
+    water: { radius: maxR, tint: new THREE.Color(w.tint), strength: w.strength, glow: w.glow ?? 0 },
     fx,
     setHighlight(on) { hlTarget = on ? 1 : 0; },
     update(t, dt) {

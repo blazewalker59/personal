@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Kit, ball, cone, cyl, type V3 } from "./kit";
-import { range, type Rng } from "./rand";
+import { outlineFn, range, type Rng } from "./rand";
 
 const mixHex = (a: string, b: string, t: number) => "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 
@@ -14,7 +14,7 @@ export interface Ground {
 }
 
 /** Extruded slab following a polar outline, between y0 and y1, with chunky rounded edges. */
-export function slab(outline: (t: number) => number, radius: number, y0: number, y1: number, bevel = 0.3, seg = 40, offset: [number, number] = [0, 0]) {
+export function slab(outline: (t: number) => number, radius: number, y0: number, y1: number, bevel = 0.3, seg = 40, offset: [number, number] = [0, 0], steps = 1) {
   const shape = new THREE.Shape();
   for (let i = 0; i < seg; i++) {
     const t = (i / seg) * Math.PI * 2;
@@ -26,7 +26,7 @@ export function slab(outline: (t: number) => number, radius: number, y0: number,
   }
   shape.closePath();
   const depth = Math.max(0.05, y1 - y0 - 2 * bevel);
-  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, steps: 1, curveSegments: 1 });
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, steps, curveSegments: 1 });
   g.rotateX(-Math.PI / 2);
   g.translate(0, y0 + bevel, 0);
   return g;
@@ -127,4 +127,142 @@ export function rock(kit: Kit, rng: Rng, at: V3, color: string, s = 1) {
 export function bush(kit: Kit, rng: Rng, at: V3, color: string, s = 1) {
   kit.add(ball(0.45 * s, 0), color, { pos: [at[0], at[1] + 0.25 * s, at[2]], rot: [rng(), rng(), rng()], sway: 0.05 });
   kit.add(ball(0.32 * s, 0), color, { pos: [at[0] + 0.35 * s, at[1] + 0.18 * s, at[2] + 0.1], rot: [rng(), rng(), rng()], sway: 0.05 });
+}
+
+
+// ── Per-island terrain ─────────────────────────────────────────────────────
+// Each theme describes its base as a shape + a stack of tiers (terraces, mesas, cliffs…),
+// a shoreline treatment and a water tint. Everything merges into the island's Kit.
+
+export type ShapeSpec =
+  | { kind: "blob"; wobble: number }
+  | { kind: "squircle"; n: number; sx?: number; sz?: number; rot?: number; wobble?: number }
+  | { kind: "jagged"; wobble: number; spikes: number };
+
+export interface TierSpec {
+  /** Outline scale relative to the island radius. */
+  scale: number;
+  y0: number;
+  y1: number;
+  side: string;
+  top: string;
+  /** Centre offset (island-local x, z). */
+  off?: [number, number];
+  bevel?: number;
+  /** Rock strata colours for the side faces, banded every `band` units. */
+  strata?: string[];
+  band?: number;
+}
+
+export interface ShoreSpec {
+  kind: "rocks" | "basalt" | "pebbles" | "coins" | "none";
+  color?: string;
+  color2?: string;
+  count?: number;
+}
+
+export interface TerrainSpec {
+  shape: ShapeSpec;
+  tiers: TierSpec[];
+  /** Underwater shelf colour. */
+  shelf: string;
+  shore?: ShoreSpec;
+  /** Shallow-water tint around the island (strength 0–1) and optional emissive glow. */
+  water?: { tint: string; strength: number; glow?: number };
+}
+
+export interface Terrain {
+  outline: (t: number) => number;
+  /** Ground height at island-local (x, z); -1 in the sea. */
+  heightAt(x: number, z: number): number;
+  /** Is (x, z) on a flat part of a tier (not near an edge)? */
+  flat(x: number, z: number, margin?: number): boolean;
+  /** Radius of the outermost tier at angle t. */
+  edge(t: number): number;
+}
+
+export function shapeFn(spec: ShapeSpec, rng: Rng): (t: number) => number {
+  if (spec.kind === "blob") return outlineFn(rng, spec.wobble);
+  if (spec.kind === "squircle") {
+    const { n, sx = 1, sz = 1, rot = 0 } = spec;
+    const w = outlineFn(rng, spec.wobble ?? 0.03);
+    return (t) => {
+      const p = t - rot;
+      const r = 1 / Math.pow(Math.abs(Math.cos(p) / sx) ** n + Math.abs(Math.sin(p) / sz) ** n, 1 / n);
+      return r * w(t);
+    };
+  }
+  const base = outlineFn(rng, spec.wobble);
+  const ph = [rng() * 6.28, rng() * 6.28, rng() * 6.28];
+  return (t) => base(t) * (1 + spec.spikes * (0.5 * Math.sin(7 * t + ph[0]!) + 0.3 * Math.sin(11 * t + ph[1]!) + 0.2 * Math.abs(Math.sin(5 * t + ph[2]!)) - 0.1));
+}
+
+export function buildTerrain(kit: Kit, spec: TerrainSpec, R: number, rng: Rng): Terrain {
+  const outline = shapeFn(spec.shape, rng);
+  const seg = spec.shape.kind === "jagged" ? 64 : 48;
+  const t0 = spec.tiers[0]!;
+  kit.add(slab(outline, R * t0.scale * 1.3, -4.5, -1.1, 0.6, 32), spec.shelf, { ao: 0.25 });
+  for (const t of spec.tiers) {
+    const off = t.off ?? [0, 0];
+    const band = t.band ?? 0.55;
+    const steps = t.strata ? Math.max(1, Math.ceil((t.y1 - t.y0) / band)) : 1;
+    const g = slab(outline, R * t.scale, t.y0, t.y1, t.bevel ?? 0.3, seg, [off[0], -off[1]], steps);
+    if (t.strata) {
+      const strata = t.strata;
+      kit.add(g, t.side, {
+        ao: 0.5,
+        colorFn: (_x, _y, _z, ny, cy) => (ny > 0.55 ? t.top : strata[Math.abs(Math.floor((cy - t.y0) / band)) % strata.length]!),
+      });
+    } else kit.add(g, t.side, { top: t.top, ao: 0.5 });
+  }
+  const inside = (t: TierSpec, x: number, z: number, margin: number) => {
+    const [ox, oz] = t.off ?? [0, 0];
+    const lx = x - ox, lz = z - oz;
+    return Math.hypot(lx, lz) < outline(Math.atan2(lz, lx)) * R * t.scale - margin;
+  };
+  const terrain: Terrain = {
+    outline,
+    heightAt(x, z) {
+      for (let i = spec.tiers.length - 1; i >= 0; i--) if (inside(spec.tiers[i]!, x, z, 0.15)) return spec.tiers[i]!.y1;
+      return -1;
+    },
+    flat(x, z, margin = 0.7) {
+      const h = terrain.heightAt(x, z);
+      for (let i = spec.tiers.length - 1; i >= 0; i--) {
+        const t = spec.tiers[i]!;
+        if (t.y1 !== h) continue;
+        if (!inside(t, x, z, margin)) return false;
+        // not under the lip of a higher tier
+        return !spec.tiers.some((u) => u.y1 > h && inside(u, x, z, -margin));
+      }
+      return false;
+    },
+    edge: (t) => outline(t) * R * t0.scale,
+  };
+
+  // shoreline treatment
+  const sh = spec.shore;
+  if (sh && sh.kind !== "none") {
+    const n = sh.count ?? 10;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rng() * 0.4;
+      const r = terrain.edge(a) * range(rng, 0.94, 1.04);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (sh.kind === "rocks") rock(kit, rng, [x, -0.2, z], sh.color ?? "#8a7a6a", range(rng, 0.8, 1.7));
+      else if (sh.kind === "pebbles") rock(kit, rng, [x, 0.0, z], rng() < 0.5 ? sh.color ?? "#b9b4aa" : sh.color2 ?? "#9a958a", range(rng, 0.4, 0.8));
+      else if (sh.kind === "coins") {
+        const k = 1 + Math.floor(rng() * 3);
+        for (let j = 0; j < k; j++) kit.add(cyl(0.45, 0.45, 0.14, 10), j % 2 ? sh.color2 ?? "#e0954f" : sh.color ?? "#c87a3f", { pos: [x, 0.3 + j * 0.15, z], rot: [range(rng, -0.15, 0.15), 0, range(rng, -0.15, 0.15)], ao: 0.15 });
+      } else {
+        // basalt: clusters of hexagonal columns stepping up from the surf
+        const k = 2 + Math.floor(rng() * 3);
+        for (let j = 0; j < k; j++) {
+          const h = range(rng, 1.2, 3.2);
+          const ox = x + (rng() - 0.5) * 1.4, oz = z + (rng() - 0.5) * 1.4;
+          kit.add(cyl(0.42, 0.46, h, 6), sh.color ?? "#1f1f25", { pos: [ox, -1.0, oz], rot: [0, rng(), 0], top: sh.color2 ?? "#3a3a44", ao: 0.4 });
+        }
+      }
+    }
+  }
+  return terrain;
 }
