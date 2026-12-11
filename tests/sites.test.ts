@@ -52,6 +52,10 @@ describe("sites config", () => {
     }
   });
 
+  test("has the expected number of islands", () => {
+    expect(sites.length).toBe(9);
+  });
+
   test("fits the ocean shader's island budget", () => {
     expect(sites.length).toBeLessThan(MAX_ISLANDS);
   });

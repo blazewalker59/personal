@@ -54,7 +54,7 @@ const jobs: Record<string, () => Promise<void>> = {
   async "desktop-card"() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     await open(page, "?q=high&mood=day");
-    await page.evaluate(() => (window as any).__blaze.ui.open("sportsline"));
+    await page.evaluate(() => (window as any).__blaze.ui.open("crimeweb"));
     await settle(page, 4000);
     await page.screenshot({ path: `${outDir}/desktop-card.png` });
     await page.close();

@@ -16,10 +16,7 @@ export type ThemeId =
   | "library"
   | "wormhole"
   | "crime"
-  | "construction"
-  | "campfire"
-  | "home"
-  | "mystery";
+  | "home";
 
 export interface Site {
   /** Stable slug; also the screenshot filename (public/shots/<id>.jpg). */
@@ -57,27 +54,39 @@ export const polar = (deg: number, r: number): [number, number] => {
 };
 
 export const sites: Site[] = [
-  // ── Inner ring: custom domains ──────────────────────────────────────────
+  // One staggered ring around the volcano: 40° apart, alternating radius 37 / 41 for an organic, gap-free orbit.
+  // Rotated so no island sits directly behind the volcano (screen-up is 225°) or directly in front of it (45°).
   {
     id: "sportsline",
     name: "Sportsline",
     url: "https://sportsline.dev",
     description: "Live play-by-play across MLB, NBA, NFL, NHL and college — with predictions and fantasy in one feed.",
     theme: "stadium",
-    position: polar(-90, 30),
+    position: polar(-70, 37),
     size: 1.15,
     tags: ["sports", "live", "predictions", "mac app"],
     domainType: "custom",
   },
   {
+    id: "crimeweb",
+    name: "CrimeWeb",
+    description: "What the true crime programs just aired — and whether each case has been covered before.",
+    theme: "crime",
+    position: polar(-30, 41),
+    tags: ["true crime", "TV", "invite-only"],
+    private: true,
+    url: "https://crimeweb.blaze.red",
+    domainType: "blaze-subdomain",
+  },
+  {
     id: "dreamteam",
     name: "Dream Team",
-    url: "https://dreamteamfs.com",
+    url: "https://dreamteam.blaze.red",
     description: "Fantasy analytics for ESPN basketball, baseball and football leagues: matchups, standings, scouting, drafts.",
     theme: "trophy",
-    position: polar(-30, 30),
+    position: polar(10, 37),
     tags: ["fantasy", "analytics", "ESPN"],
-    domainType: "custom",
+    domainType: "blaze-subdomain",
   },
   {
     id: "npball",
@@ -85,7 +94,7 @@ export const sites: Site[] = [
     url: "https://npball.com",
     description: "Nippon Professional Baseball in English — scores, standings, translated news and daily pick 'em.",
     theme: "ballpark-jp",
-    position: polar(30, 30),
+    position: polar(50, 41),
     tags: ["baseball", "NPB", "Japan", "pick 'em"],
     domainType: "custom",
   },
@@ -95,17 +104,27 @@ export const sites: Site[] = [
     url: "https://budgy.bid",
     description: "A shared household budget: see your spending, plan for bills and track balances together.",
     theme: "coin-jars",
-    position: polar(90, 30),
+    position: polar(90, 37),
     tags: ["finance", "household", "budget"],
     domainType: "custom",
+  },
+  {
+    id: "homefolio",
+    name: "Homefolio",
+    description: "Keep records on the house you live in.",
+    theme: "home",
+    position: polar(130, 41),
+    tags: ["home", "records"],
+    private: true,
+    ...sub("homefolio"),
   },
   {
     id: "dinnertable",
     name: "dinnertable",
     url: "https://dinnertable.cc",
-    description: "The family recipe shelf — recipes worth keeping, from our kitchen to yours.",
+    description: "The family recipe shelf: save the dishes that taste like home, share them at the table, and cook in stove mode.",
     theme: "feast",
-    position: polar(150, 30),
+    position: polar(170, 37),
     tags: ["recipes", "family"],
     domainType: "custom",
     private: true,
@@ -115,70 +134,18 @@ export const sites: Site[] = [
     name: "Tome",
     description: "Read. Collect. Share. Your reading life as a trading-card collection — log books, rip packs, build your own.",
     theme: "library",
-    position: polar(210, 30),
+    position: polar(210, 41),
     tags: ["books", "collecting", "social"],
     ...sub("tome"),
   },
-  // ── Outer ring: blaze.red subdomains ────────────────────────────────────
   {
     id: "bookworm",
     name: "Bookworm",
     description: "Fly through a neon wormhole of books: the ones I've read, and suggestions from the genres I love.",
     theme: "wormhole",
-    position: polar(-120, 52),
+    position: polar(250, 37),
     tags: ["books", "3D", "personal"],
     ...sub("bookworm"),
-  },
-  {
-    id: "crimeweb",
-    name: "CrimeWeb",
-    description: "What the true crime programs just aired — and whether each case has been covered before.",
-    theme: "crime",
-    position: polar(-60, 52),
-    tags: ["true crime", "TV", "invite-only"],
-    private: true,
-    ...sub("crimeweb"),
-  },
-  {
-    id: "pplanner",
-    name: "pplanner",
-    description: "Forecast planning for large purchases. When can we actually afford it?",
-    theme: "construction",
-    position: polar(0, 52),
-    tags: ["finance", "forecasting", "household"],
-    private: true,
-    ...sub("pplanner"),
-  },
-  {
-    id: "ember",
-    name: "Ember",
-    description: "A real-time group chat that runs entirely on Cloudflare — rooms, DMs and @mentions.",
-    theme: "campfire",
-    position: polar(60, 52),
-    tags: ["chat", "real-time", "PWA"],
-    ...sub("ember"),
-  },
-  {
-    id: "homefolio",
-    name: "Homefolio",
-    description: "Keep records on the house you live in.",
-    theme: "home",
-    position: polar(120, 52),
-    tags: ["home", "records"],
-    private: true,
-    ...sub("homefolio"),
-  },
-  {
-    id: "doco",
-    name: "doco",
-    // TODO(blaze): doco is fully behind auth (401), so its purpose couldn't be verified. Edit this copy.
-    description: "A private project, still under wraps.",
-    theme: "mystery",
-    position: polar(180, 52),
-    tags: ["private"],
-    private: true,
-    thumbnail: false,
-    ...sub("doco"),
   },
 ];
 

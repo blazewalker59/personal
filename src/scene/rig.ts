@@ -3,8 +3,8 @@ import { pointScale } from "./particles";
 
 const ELEV = Math.atan(1 / Math.SQRT2); // true isometric ≈ 35.26°
 const DIST = 220;
-const MAP_R = 66;
-const BOUND = 72;
+const MAP_R = 53; // ring of islands reaches ~49 units incl. shelves
+const BOUND = 62;
 
 export interface RigEvents {
   onTap(x: number, y: number, pointerType: string): void;

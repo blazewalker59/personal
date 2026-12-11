@@ -81,7 +81,7 @@ export function buildBoats(count: number) {
     k.add(ball(0.12, 0), "#ffe08a", { pos: [0.9, 0.7, 0], glow: true });
     const m = k.build("boat");
     group.add(m);
-    boats.push({ m, a: (i / count) * Math.PI * 2 + 0.4, r: 41 + (i % 2) * 2.5, sp: (i % 2 ? -1 : 1) * 0.02 });
+    boats.push({ m, a: (i / count) * Math.PI * 2 + 0.4, r: i % 2 ? 58 : 25.5, sp: (i % 2 ? -1 : 1) * 0.02 });
   }
   return {
     group,

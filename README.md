@@ -39,7 +39,7 @@ Useful URL flags: `?view=list` (plain list), `?mood=dusk|day`, `?q=high|medium|l
 3. Run `bun run thumbs` to capture `public/shots/<id>.jpg`. To skip the screenshot, set `thumbnail: false` and a themed tile is shown instead.
 4. Run `bun test`. It checks for unique ids, https URLs, implemented themes, no overlapping islands and that screenshots exist.
 
-Layout: the inner ring is at radius 30 (60° apart) and the outer ring at radius 52, offset by 30°. The ocean shader supports up to 15 islands (`MAX_ISLANDS` in `src/scene/ocean.ts`).
+Layout: the islands sit on a single ring around the volcano, 40° apart, alternating radius 37 and 41. When you add a site, re-space the ring evenly (360° ÷ count), or start a second ring further out. The camera fit (`MAP_R` in `src/scene/rig.ts`) may need to grow with it. The ocean shader supports up to 15 islands (`MAX_ISLANDS` in `src/scene/ocean.ts`).
 
 ## Editing the "about" copy
 
@@ -81,7 +81,7 @@ Then, in `wrangler.toml`, uncomment `routes` for `blaze.red` and `www.blaze.red`
 
 ### Mapping the app subdomains
 
-Island links point to `https://<app>.blaze.red` for tome, bookworm, crimeweb, pplanner, ember, homefolio and doco. In each app's own `wrangler.toml`/dashboard, add:
+Island links point to `https://<app>.blaze.red` for dreamteam, tome, bookworm, crimeweb and homefolio. In each app's own `wrangler.toml`/dashboard, add:
 
 ```toml
 routes = [{ pattern = "<app>.blaze.red", custom_domain = true }]

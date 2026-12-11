@@ -1,11 +1,12 @@
 // Captures a screenshot thumbnail of each live site into public/shots/<id>.jpg
-// Usage: bun scripts/capture-thumbs.ts
+// Usage: bun scripts/capture-thumbs.ts [id ...]   (no ids = all sites)
 import { launch } from "./browser";
 import { sites } from "../src/sites";
 
 const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme: "dark" });
-for (const s of sites) {
+const only = process.argv.slice(2);
+for (const s of sites.filter((x) => !only.length || only.includes(x.id))) {
   const url = s.captureUrl ?? s.url;
   const page = await ctx.newPage();
   try {

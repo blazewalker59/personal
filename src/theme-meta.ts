@@ -20,8 +20,5 @@ export const themeMeta: Record<ThemeId, ThemeMeta> = {
   library: { accent: "#3d7a4f", paper: "#e3f0e2", glyph: "📚", motto: "Scriptorium of trading cards" },
   wormhole: { accent: "#a14df0", paper: "#efe2fd", glyph: "🌀", motto: "Neon portal of books" },
   crime: { accent: "#e8c021", paper: "#ecebe6", glyph: "📡", motto: "Broadcast rock, after dark" },
-  construction: { accent: "#f08a1c", paper: "#fdebd6", glyph: "🏗️", motto: "Savings-goal building site" },
-  campfire: { accent: "#f0562b", paper: "#fde4da", glyph: "🔥", motto: "Campfire chatter" },
   home: { accent: "#2c5e42", paper: "#e2eee6", glyph: "🏡", motto: "The well-kept homestead" },
-  mystery: { accent: "#6f7ea8", paper: "#e7eaf3", glyph: "📦", motto: "Fog-wrapped and under wraps" },
 };
