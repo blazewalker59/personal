@@ -18,7 +18,12 @@ export const shared = {
  */
 function makeRamp(): THREE.DataTexture {
   const N = 256;
-  const bands: [number, number][] = [[0.0, 0.0], [0.47, 0.32], [0.6, 0.72], [0.76, 1.0]];
+  const bands: [number, number][] = [
+    [0.0, 0.0],
+    [0.47, 0.32],
+    [0.6, 0.72],
+    [0.76, 1.0],
+  ];
   const soft = 0.018;
   const data = new Uint8Array(N);
   for (let i = 0; i < N; i++) {
@@ -55,7 +60,10 @@ function addSway(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.uniforms.uTime = shared.uTime;
   shader.uniforms.uWind = shared.uWind;
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nattribute float aSway;\nuniform float uTime;\nuniform float uWind;")
+    .replace(
+      "#include <common>",
+      "#include <common>\nattribute float aSway;\nuniform float uTime;\nuniform float uWind;",
+    )
     .replace("#include <begin_vertex>", swayChunk);
 }
 
@@ -64,7 +72,10 @@ function addRim(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.uniforms.uSunView = shared.uSunView;
   shader.uniforms.uRimColor = shared.uRimColor;
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", "#include <common>\nuniform vec3 uSunView;\nuniform vec3 uRimColor;")
+    .replace(
+      "#include <common>",
+      "#include <common>\nuniform vec3 uSunView;\nuniform vec3 uRimColor;",
+    )
     .replace(
       "#include <opaque_fragment>",
       /* glsl */ `{
@@ -80,7 +91,10 @@ function addRim(shader: THREE.WebGLProgramParametersWithUniforms) {
 /** Toon shading for everything solid: vertex colours (with baked AO), banded key light, cool fill, rim. */
 export function makeToon(opts: THREE.MeshToonMaterialParameters = {}, key = "toon") {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp, ...opts });
-  m.onBeforeCompile = (s) => { addSway(s); addRim(s); };
+  m.onBeforeCompile = (s) => {
+    addSway(s);
+    addRim(s);
+  };
   m.customProgramCacheKey = () => key;
   return m;
 }

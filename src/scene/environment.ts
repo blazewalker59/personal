@@ -6,12 +6,26 @@ import { foamColor } from "./island";
 export type Mood = "day" | "dusk";
 
 interface MoodSpec {
-  sun: string; sunI: number; sunElev: number; sunAz: number;
-  sky: string; ground: string; hemiI: number;
-  fog: string; deep: string; mid: string; shallow: string; bed: string;
-  seaShadow: string; seaShadowOpacity: number;
-  rim: string; rimI: number;
-  glow: number; foam: string; fireflies: number; exposure: number;
+  sun: string;
+  sunI: number;
+  sunElev: number;
+  sunAz: number;
+  sky: string;
+  ground: string;
+  hemiI: number;
+  fog: string;
+  deep: string;
+  mid: string;
+  shallow: string;
+  bed: string;
+  seaShadow: string;
+  seaShadowOpacity: number;
+  rim: string;
+  rimI: number;
+  glow: number;
+  foam: string;
+  fireflies: number;
+  exposure: number;
 }
 
 /**
@@ -20,20 +34,48 @@ interface MoodSpec {
  */
 const moods: Record<Mood, MoodSpec> = {
   day: {
-    sun: "#ffd7a1", sunI: 6.2, sunElev: 27, sunAz: 166,
-    sky: "#7f9cff", ground: "#4a3a78", hemiI: 1.35,
-    fog: "#8fd8e6", deep: "#08306f", mid: "#0b78b0", shallow: "#6cf6dc", bed: "#06244e",
-    seaShadow: "#0a0f4a", seaShadowOpacity: 0.6,
-    rim: "#ffe7bd", rimI: 0.55,
-    glow: 2.4, foam: "#ffffff", fireflies: 0, exposure: 1.0,
+    sun: "#ffd7a1",
+    sunI: 6.2,
+    sunElev: 27,
+    sunAz: 166,
+    sky: "#7f9cff",
+    ground: "#4a3a78",
+    hemiI: 1.35,
+    fog: "#8fd8e6",
+    deep: "#08306f",
+    mid: "#0b78b0",
+    shallow: "#6cf6dc",
+    bed: "#06244e",
+    seaShadow: "#0a0f4a",
+    seaShadowOpacity: 0.6,
+    rim: "#ffe7bd",
+    rimI: 0.55,
+    glow: 2.4,
+    foam: "#ffffff",
+    fireflies: 0,
+    exposure: 1.0,
   },
   dusk: {
-    sun: "#ffa86e", sunI: 5.0, sunElev: 17, sunAz: 152,
-    sky: "#6a62d8", ground: "#3a2050", hemiI: 1.55,
-    fog: "#e9958a", deep: "#160f52", mid: "#2b3f98", shallow: "#4fc3c8", bed: "#0b0a33",
-    seaShadow: "#07042a", seaShadowOpacity: 0.55,
-    rim: "#ffb27a", rimI: 0.7,
-    glow: 3.0, foam: "#ffe2d6", fireflies: 1, exposure: 1.05,
+    sun: "#ffa86e",
+    sunI: 5.0,
+    sunElev: 17,
+    sunAz: 152,
+    sky: "#6a62d8",
+    ground: "#3a2050",
+    hemiI: 1.55,
+    fog: "#e9958a",
+    deep: "#160f52",
+    mid: "#2b3f98",
+    shallow: "#4fc3c8",
+    bed: "#0b0a33",
+    seaShadow: "#07042a",
+    seaShadowOpacity: 0.55,
+    rim: "#ffb27a",
+    rimI: 0.7,
+    glow: 3.0,
+    foam: "#ffe2d6",
+    fireflies: 1,
+    exposure: 1.05,
   },
 };
 
@@ -50,7 +92,12 @@ export class Environment {
   private ext = 0;
   private mapSize: number;
 
-  constructor(scene: THREE.Scene, bedMat: THREE.MeshBasicMaterial, shadowSize: number, private renderer: THREE.WebGLRenderer) {
+  constructor(
+    scene: THREE.Scene,
+    bedMat: THREE.MeshBasicMaterial,
+    shadowSize: number,
+    private renderer: THREE.WebGLRenderer,
+  ) {
     this.bedMat = bedMat;
     this.mapSize = shadowSize;
     this.sun = new THREE.DirectionalLight("#ffffff", 3);
@@ -58,7 +105,8 @@ export class Environment {
     if (shadowSize > 0) {
       this.sun.shadow.mapSize.set(shadowSize, shadowSize);
       const cam = this.sun.shadow.camera;
-      cam.near = 20; cam.far = 340;
+      cam.near = 20;
+      cam.far = 340;
       this.sun.shadow.bias = -0.00035;
       this.sun.shadow.normalBias = 0.035;
       this.sun.shadow.radius = 1.6;
@@ -73,7 +121,12 @@ export class Environment {
     // Shadow catcher just above the waves: islands, clouds and the volcano throw shadows across the sea.
     this.catcher = new THREE.Mesh(
       new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2),
-      new THREE.ShadowMaterial({ color: "#0a0f4a", opacity: 0.5, depthWrite: false, transparent: true }),
+      new THREE.ShadowMaterial({
+        color: "#0a0f4a",
+        opacity: 0.5,
+        depthWrite: false,
+        transparent: true,
+      }),
     );
     this.catcher.position.y = 0.42;
     this.catcher.receiveShadow = true;
@@ -85,7 +138,8 @@ export class Environment {
   set(m: Mood) {
     this.mood = m;
     const s = moods[m];
-    const el = THREE.MathUtils.degToRad(s.sunElev), az = THREE.MathUtils.degToRad(s.sunAz);
+    const el = THREE.MathUtils.degToRad(s.sunElev),
+      az = THREE.MathUtils.degToRad(s.sunAz);
     this.sunDir.set(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
     this.sun.color.set(s.sun);
     this.sun.intensity = s.sunI;
@@ -108,7 +162,7 @@ export class Environment {
     glowMat.color.setScalar(s.glow);
     foamColor.value.set(s.foam);
     for (const f of this.fireflies) {
-      ((f.material as THREE.ShaderMaterial).uniforms.uOn!).value = s.fireflies;
+      (f.material as THREE.ShaderMaterial).uniforms.uOn!.value = s.fireflies;
       f.visible = s.fireflies > 0;
     }
     this.ext = 0; // force shadow frustum refit
@@ -125,11 +179,14 @@ export class Environment {
       this.sun.position.copy(this.sunDir).multiplyScalar(170);
       return;
     }
-    const ext = THREE.MathUtils.clamp(Math.ceil((84 / zoom) / 4) * 4, 24, 84);
+    const ext = THREE.MathUtils.clamp(Math.ceil(84 / zoom / 4) * 4, 24, 84);
     const cam = this.sun.shadow.camera;
     if (ext !== this.ext) {
       this.ext = ext;
-      cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext;
+      cam.left = -ext;
+      cam.right = ext;
+      cam.top = ext;
+      cam.bottom = -ext;
       cam.updateProjectionMatrix();
     }
     const texel = (2 * ext) / this.mapSize;
@@ -139,7 +196,10 @@ export class Environment {
     const u = Math.round(center.dot(right) / texel) * texel;
     const v = Math.round(center.dot(up) / texel) * texel;
     const w = center.dot(d);
-    const snapped = new THREE.Vector3().addScaledVector(right, u).addScaledVector(up, v).addScaledVector(d, w);
+    const snapped = new THREE.Vector3()
+      .addScaledVector(right, u)
+      .addScaledVector(up, v)
+      .addScaledVector(d, w);
     this.sun.target.position.copy(snapped);
     this.sun.position.copy(snapped).addScaledVector(d, 170);
     this.sun.target.updateMatrixWorld();

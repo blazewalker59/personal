@@ -8,7 +8,9 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 
 /** GTAO at half resolution: crevice/contact occlusion on top of the baked vertex AO, at a quarter of the cost. */
 class HalfResGTAO extends GTAOPass {
-  override setSize(w: number, h: number) { super.setSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))); }
+  override setSize(w: number, h: number) {
+    super.setSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
+  }
 }
 
 export type Tier = "high" | "medium" | "low";
@@ -61,7 +63,13 @@ export class Post {
   /** Allow SSAO on the high tier (can be disabled with ?ao=0 or by the governor). */
   aoEnabled = true;
 
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera, tier: Tier, ao = true) {
+  constructor(
+    private renderer: THREE.WebGLRenderer,
+    private scene: THREE.Scene,
+    private camera: THREE.Camera,
+    tier: Tier,
+    ao = true,
+  ) {
     this.aoEnabled = ao;
     this.tier = tier;
     this.build();
@@ -76,13 +84,30 @@ export class Post {
     this.ao = null;
     if (this.tier === "low") return;
     const size = this.renderer.getSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.tier === "high" ? 2 : 0 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
+      samples: this.tier === "high" ? 2 : 0,
+    });
     const c = new EffectComposer(this.renderer, rt);
     c.addPass(new RenderPass(this.scene, this.camera));
     if (this.tier === "high" && this.aoEnabled) {
       const ao = new HalfResGTAO(this.scene, this.camera, size.x, size.y);
-      ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.4, thickness: 2.5, scale: 1.25, samples: 8, distanceFallOff: 1 });
-      ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 });
+      ao.updateGtaoMaterial({
+        radius: 1.6,
+        distanceExponent: 1.4,
+        thickness: 2.5,
+        scale: 1.25,
+        samples: 8,
+        distanceFallOff: 1,
+      });
+      ao.updatePdMaterial({
+        lumaPhi: 10,
+        depthPhi: 2,
+        normalPhi: 3,
+        radius: 5,
+        rings: 2,
+        samples: 8,
+      });
       ao.blendIntensity = 0.85;
       c.addPass(ao);
       this.ao = ao;
@@ -120,7 +145,9 @@ export class Post {
   }
 
   /** 0 = crisp everywhere, 1 = full tilt-shift. */
-  set blur(v: number) { if (this.diorama) this.diorama.uniforms.uBlur!.value = v; }
+  set blur(v: number) {
+    if (this.diorama) this.diorama.uniforms.uBlur!.value = v;
+  }
 
   render(dt: number) {
     if (this.composer) this.composer.render(dt);

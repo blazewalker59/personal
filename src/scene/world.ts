@@ -8,6 +8,7 @@ import { buildOcean, MAX_ISLANDS, oceanUniforms } from "./ocean";
 import { createParticles } from "./particles";
 import { Post, type Tier } from "./post";
 import { IsoRig } from "./rig";
+import { PointerHold } from "./hold";
 import { buildVolcano } from "./volcano";
 
 export type PickId = string | "volcano" | null;
@@ -52,7 +53,11 @@ export class World {
 
   constructor(private o: WorldOptions) {
     this.tier = o.tier;
-    const r = new THREE.WebGLRenderer({ antialias: o.tier === "low", powerPreference: "high-performance", stencil: false });
+    const r = new THREE.WebGLRenderer({
+      antialias: o.tier === "low",
+      powerPreference: "high-performance",
+      stencil: false,
+    });
     r.setPixelRatio(Math.min(window.devicePixelRatio, TIER_DPR[o.tier]));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
@@ -65,7 +70,10 @@ export class World {
     this.renderer = r;
 
     this.rig = new IsoRig(r.domElement, {
-      onTap: (x, y) => { const id = this.pick(x, y); this.o.onPick(id); },
+      onTap: (x, y) => {
+        const id = this.pick(x, y);
+        this.o.onPick(id);
+      },
       onHover: (x, y) => this.setHover(this.pick(x, y), true),
       onInteract: () => this.o.onInteract(),
     });
@@ -88,7 +96,10 @@ export class World {
       this.islands.set(s.id, island);
       this.scene.add(island.group);
       this.hits.push(island.hit);
-      for (const f of island.fx) { this.scene.add(f); this.fx.push(f); }
+      for (const f of island.fx) {
+        this.scene.add(f);
+        this.fx.push(f);
+      }
       isl[i + 1]!.set(s.position[0], s.position[1], island.water.radius);
       const tw = island.water;
       oceanUniforms.uTints.value[i + 1]!.set(tw.tint.r, tw.tint.g, tw.tint.b, tw.strength);
@@ -97,7 +108,18 @@ export class World {
 
     // fireflies across the archipelago (dusk only)
     for (const s of sites) {
-      const ff = createParticles({ count: 14, origin: [s.position[0], 1.5, s.position[1]], radius: 6, height: 3.5, color: "#e8ff7a", color2: "#ffd45a", size: 0.28, speed: 0.1, mode: "hover", intensity: 2.6 });
+      const ff = createParticles({
+        count: 14,
+        origin: [s.position[0], 1.5, s.position[1]],
+        radius: 6,
+        height: 3.5,
+        color: "#e8ff7a",
+        color2: "#ffd45a",
+        size: 0.28,
+        speed: 0.1,
+        mode: "hover",
+        intensity: 2.6,
+      });
       this.scene.add(ff);
       this.env.fireflies.push(ff);
       this.fx.push(ff);
@@ -115,7 +137,9 @@ export class World {
     this.resize();
     window.addEventListener("resize", () => this.resize());
     this.timer.connect(document);
-    document.addEventListener("visibilitychange", () => { this.visible = document.visibilityState === "visible"; });
+    document.addEventListener("visibilitychange", () => {
+      this.visible = document.visibilityState === "visible";
+    });
     this.bindHold(r.domElement);
     // warm up shader programs before first frame to avoid hitches
     r.compile(this.scene, this.rig.camera);
@@ -123,8 +147,12 @@ export class World {
   }
 
   // ── API used by the UI ──
-  get mood() { return this.env.mood; }
-  setMood(m: Mood) { this.env.set(m); }
+  get mood() {
+    return this.env.mood;
+  }
+  setMood(m: Mood) {
+    this.env.set(m);
+  }
 
   setReducedMotion(on: boolean) {
     this.reduced = on;
@@ -132,19 +160,29 @@ export class World {
     shared.uWind.value = on ? 0 : 1;
     oceanUniforms.uWaveAmp.value = on ? 0.3 : 1;
     this.volcano.setAuto(!on);
-    for (const f of this.fx) if (f instanceof THREE.Points) f.visible = !on && !(this.env.fireflies.includes(f) && this.env.mood !== "dusk");
+    for (const f of this.fx)
+      if (f instanceof THREE.Points)
+        f.visible = !on && !(this.env.fireflies.includes(f) && this.env.mood !== "dusk");
   }
 
-  siteById(id: string): Site | undefined { return this.islands.get(id)?.site; }
+  siteById(id: string): Site | undefined {
+    return this.islands.get(id)?.site;
+  }
 
   focus(id: PickId, offset = { x: 0, y: 0 }) {
     this.focusId = id;
-    if (id === null) { this.rig.home(); return; }
+    if (id === null) {
+      this.rig.home();
+      return;
+    }
     const p = id === "volcano" ? new THREE.Vector3(0, 0, 0) : this.islands.get(id)!.group.position;
     this.rig.focus(p, id === "volcano" ? 1.9 : 2.6, offset);
   }
 
-  home() { this.focusId = null; this.rig.home(); }
+  home() {
+    this.focusId = null;
+    this.rig.home();
+  }
 
   setHover(id: PickId, fromPointer = false) {
     if (id === this.hoverId) return;
@@ -157,32 +195,42 @@ export class World {
     if (fromPointer) this.o.onHover(id);
   }
 
-  erupt() { this.volcano.erupt(); }
+  erupt() {
+    this.volcano.erupt();
+  }
 
   /** Easter egg: hold on the volcano to charge an eruption. Returns true (on release) if it erupted. */
   chargeVolcano(on: boolean): boolean {
-    if (on) { this.volcano.startCharge(); return false; }
+    if (on) {
+      this.volcano.startCharge();
+      return false;
+    }
     return this.volcano.stopCharge();
   }
 
   /** Pointer hold on the volcano (mouse or long-press), cancelled by moving or releasing early. */
   private bindHold(el: HTMLElement) {
-    let id: number | null = null, sx = 0, sy = 0;
-    const end = () => { if (id !== null) { id = null; this.volcano.stopCharge(); } };
-    el.addEventListener("pointerdown", (e) => {
-      if (id !== null || !e.isPrimary || this.pick(e.clientX, e.clientY) !== "volcano") return;
-      id = e.pointerId; sx = e.clientX; sy = e.clientY;
-      this.volcano.startCharge();
-    });
-    el.addEventListener("pointermove", (e) => { if (e.pointerId === id && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) end(); });
-    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.addEventListener(ev, (e) => { if (e.pointerId === id) end(); });
+    const hold = new PointerHold(this.volcano);
+    el.addEventListener("pointerdown", (e) =>
+      hold.down(
+        e.pointerId,
+        e.clientX,
+        e.clientY,
+        e.isPrimary,
+        this.pick(e.clientX, e.clientY) === "volcano",
+      ),
+    );
+    el.addEventListener("pointermove", (e) => hold.move(e.pointerId, e.clientX, e.clientY));
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"] as const)
+      el.addEventListener(ev, (e) => hold.end(e.pointerId));
     // long-press on touch must not pop the context menu / selection
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
   /** Screen-space positions of label anchors (CSS px), for the DOM label layer. */
   project(id: PickId): { x: number; y: number } | null {
-    const a = id === "volcano" ? this.volcano.labelAnchor : id ? this.islands.get(id)?.labelAnchor : null;
+    const a =
+      id === "volcano" ? this.volcano.labelAnchor : id ? this.islands.get(id)?.labelAnchor : null;
     if (!a) return null;
     const v = a.clone().project(this.rig.camera);
     const el = this.renderer.domElement;
@@ -198,11 +246,14 @@ export class World {
   }
 
   /** Re-fit the camera after UI layout changes. */
-  refit() { this.resize(); }
+  refit() {
+    this.resize();
+  }
 
   private resize() {
     const el = this.o.container;
-    const w = el.clientWidth, h = el.clientHeight;
+    const w = el.clientWidth,
+      h = el.clientHeight;
     this.renderer.setSize(w, h);
     this.rig.resize(w, h, this.renderer.getPixelRatio());
     this.post.setSize(w, h);
@@ -251,13 +302,21 @@ export class World {
 
     // tilt-shift: dreamier edges when zoomed into a focused island
     const z = this.rig.zoom;
-    this.post.blur = this.focusId ? THREE.MathUtils.clamp((z - 1) / 1.6, 0.35, 1) : THREE.MathUtils.clamp(0.22 + (z - 1) * 0.4, 0.22, 0.9);
+    this.post.blur = this.focusId
+      ? THREE.MathUtils.clamp((z - 1) / 1.6, 0.35, 1)
+      : THREE.MathUtils.clamp(0.22 + (z - 1) * 0.4, 0.22, 0.9);
     this.renderer.info.reset();
     this.post.render(dt);
   }
 
   stats() {
     const info = this.renderer.info.render;
-    return { fps: Math.round(this.fps), calls: info.calls, triangles: info.triangles, tier: this.tier, dpr: this.renderer.getPixelRatio() };
+    return {
+      fps: Math.round(this.fps),
+      calls: info.calls,
+      triangles: info.triangles,
+      tier: this.tier,
+      dpr: this.renderer.getPixelRatio(),
+    };
   }
 }

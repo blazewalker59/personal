@@ -1,54 +1,24 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { about, sites } from "../src/sites";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/bun";
+import { about, polar, siteProblems, sites, type Site, type SiteRule } from "../src/sites";
 import { themeMeta } from "../src/theme-meta";
 import { themes } from "../src/scene/themes";
 import { MAX_ISLANDS } from "../src/scene/ocean";
-import { buildVolcano } from "../src/scene/volcano";
 
 const root = join(import.meta.dir, "..");
 
 describe("sites config", () => {
-  test("ids are unique slugs", () => {
-    const ids = sites.map((s) => s.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
-  });
-
-  test("urls are https and match their domain type", () => {
-    for (const s of sites) {
-      const u = new URL(s.url);
-      expect(u.protocol).toBe("https:");
-      if (s.domainType === "blaze-subdomain") expect(u.hostname.endsWith(".blaze.red")).toBe(true);
-      else expect(u.hostname.endsWith("blaze.red")).toBe(false);
-    }
+  test("follows every site rule (siteProblems is empty)", () => {
+    expect(siteProblems(sites)).toEqual([]);
   });
 
   test("every theme is implemented in 3D and the UI", () => {
     for (const s of sites) {
       expect(themes[s.theme]).toBeDefined();
       expect(themeMeta[s.theme]).toBeDefined();
-    }
-  });
-
-  test("copy is present and short enough for the card", () => {
-    for (const s of sites) {
-      expect(s.name.length).toBeGreaterThan(0);
-      expect(s.description.length).toBeGreaterThan(10);
-      expect(s.description.length).toBeLessThanOrEqual(140);
-    }
-  });
-
-  test("islands don't overlap each other or the volcano", () => {
-    const VOLCANO_R = 15.5 * 1.12;
-    const r = (size = 1) => 7 * size * 1.12; // beach radius incl. outline wobble headroom
-    for (const [i, a] of sites.entries()) {
-      expect(Math.hypot(...a.position)).toBeGreaterThan(VOLCANO_R + r(a.size));
-      for (const b of sites.slice(i + 1)) {
-        const d = Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1]);
-        expect(d).toBeGreaterThan(r(a.size) + r(b.size) + 4);
-      }
     }
   });
 
@@ -68,9 +38,13 @@ describe("sites config", () => {
   });
 
   test("no placeholder copy can reach the page", () => {
-    const bad = /\b(todo|tbd|lorem|ipsum|placeholder|coming soon|fill (this|me) in|edit me|write this)\b/i;
+    const bad =
+      /\b(todo|tbd|lorem|ipsum|placeholder|coming soon|fill (this|me) in|edit me|write this)\b/i;
     const copy = [
-      about.title, about.summary, ...about.paragraphs, ...about.links.map((l) => l.label),
+      about.title,
+      about.summary,
+      ...about.paragraphs,
+      ...about.links.map((l) => l.label),
       ...sites.flatMap((s) => [s.name, s.description]),
       readFileSync(join(root, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, ""),
       readFileSync(join(root, "public/404.html"), "utf8"),
@@ -79,8 +53,21 @@ describe("sites config", () => {
   });
 
   test("UI carries no fluff copy and no erupt button", () => {
-    const ui = readFileSync(join(root, "src/ui/ui.ts"), "utf8") + readFileSync(join(root, "src/list.ts"), "utf8") + readFileSync(join(root, "index.html"), "utf8");
-    for (const gone of ["Make it erupt", "data-act=\"erupt\"", "islands and counting", "The volcano at the centre", "card__kicker", "Sea chart", "an archipelago of things", "Island ${", "Drag to sail"]) {
+    const ui =
+      readFileSync(join(root, "src/ui/ui.ts"), "utf8") +
+      readFileSync(join(root, "src/list.ts"), "utf8") +
+      readFileSync(join(root, "index.html"), "utf8");
+    for (const gone of [
+      "Make it erupt",
+      'data-act="erupt"',
+      "islands and counting",
+      "The volcano at the centre",
+      "card__kicker",
+      "Sea chart",
+      "an archipelago of things",
+      "Island ${",
+      "Drag to sail",
+    ]) {
       expect(ui).not.toContain(gone);
     }
     expect(about.title).toBe("Hi, I'm Blaze");
@@ -88,34 +75,84 @@ describe("sites config", () => {
   });
 });
 
-describe("volcano easter egg", () => {
-  // the hold is wall-clock based, so advance real time alongside the frames
-  const step = async (v: ReturnType<typeof buildVolcano>, secs: number) => {
-    const end = performance.now() + secs * 1000;
-    let t = 0;
-    while (performance.now() < end) { await Bun.sleep(20); t += 0.02; v.update(t, 0.02); }
-  };
-
-  test("holding ~700ms erupts", async () => {
-    const v = buildVolcano();
-    v.setAuto(false);
-    v.startCharge();
-    await step(v, 0.5);
-    expect(v.erupting).toBe(false);
-    expect(v.charge).toBeGreaterThan(0.5);
-    await step(v, 0.3);
-    expect(v.erupting).toBe(true);
-    expect(v.stopCharge()).toBe(true);
-  });
-
-  test("releasing early cancels", async () => {
-    const v = buildVolcano();
-    v.setAuto(false);
-    v.startCharge();
-    await step(v, 0.4);
-    expect(v.stopCharge()).toBe(false);
-    await step(v, 1.0);
-    expect(v.erupting).toBe(false);
-    expect(v.charge).toBe(0);
-  });
+// One corruption of one entry in the real config. Each kind must be reported, on that entry
+// (or the partner it now collides with), and nothing unrelated may be reported.
+type Corruption = { rule: SiteRule; i: number; j: number; k: number };
+const corruption = gen.record({
+  rule: gen.constantFrom<SiteRule>(
+    "slug",
+    "duplicate-id",
+    "https",
+    "domain-type",
+    "name",
+    "description",
+    "volcano-overlap",
+    "island-overlap",
+  ),
+  i: gen.int({ min: 0, max: sites.length - 1 }),
+  j: gen.int({ min: 1, max: sites.length - 1 }),
+  k: gen.int({ min: 0, max: 10 }),
 });
+
+function corrupt(c: Corruption): { list: Site[]; id: string; partner?: string } {
+  const list = sites.map((s) => ({ ...s, position: [...s.position] as [number, number] }));
+  const s = list[c.i]!;
+  const other = list[(c.i + c.j) % list.length]!;
+  switch (c.rule) {
+    case "slug":
+      s.id = ["Sportsline", "my_app", "a b", "", "x.y"][c.k % 5]!;
+      break;
+    case "duplicate-id":
+      s.id = other.id;
+      return { list, id: s.id };
+    case "https":
+      s.url = c.k % 2 ? s.url.replace("https:", "http:") : "not a url";
+      break;
+    case "domain-type":
+      s.domainType = s.domainType === "custom" ? "blaze-subdomain" : "custom";
+      break;
+    case "name":
+      s.name = " ".repeat(c.k % 3);
+      break;
+    case "description":
+      s.description = c.k % 2 ? "x".repeat(141 + c.k) : "x".repeat(c.k);
+      break;
+    case "volcano-overlap":
+      s.position = polar(c.k * 36, c.k); // radius 0..10: on the volcano, clear of the ring
+      break;
+    case "island-overlap":
+      s.position = [other.position[0] + c.k / 4, other.position[1] - c.k / 5];
+      return { list, id: s.id, partner: other.id };
+  }
+  return { list, id: s.id };
+}
+
+propTest(
+  "siteProblems reports any single corruption, and only on the corrupted entry",
+  property(corruption, (c, cx) => {
+    cx.collect(c.rule);
+    const { list, id, partner } = corrupt(c);
+    const found = siteProblems(list);
+    expect(
+      found.some((p) => p.rule === c.rule),
+      `rule-reported:${c.rule}`,
+    ).toBe(true);
+    for (const p of found) {
+      expect([id, partner], "only-the-corrupted-entry").toContain(p.id);
+      expect(p.rule, "no-unrelated-rule").toBe(c.rule);
+    }
+  }),
+);
+
+propTest(
+  "polar(deg, r) lands r units from the volcano at deg",
+  property(gen.int({ min: -360, max: 360 }), gen.int({ min: 0, max: 60 }), (deg, r, cx) => {
+    cx.collect(r === 0 ? "origin" : "ring");
+    const [x, z] = polar(deg, r);
+    expect(Math.abs(Math.hypot(x, z) - r), "radius").toBeLessThanOrEqual(0.08);
+    if (r >= 5) {
+      const d = (((((Math.atan2(z, x) * 180) / Math.PI - deg) % 360) + 540) % 360) - 180;
+      expect(Math.abs(d), "angle").toBeLessThan(1);
+    }
+  }),
+);

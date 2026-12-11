@@ -2,7 +2,10 @@ import { about, sites, type Site } from "./sites.ts";
 import { themeMeta } from "./theme-meta.ts";
 
 const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
 
 export const hostOf = (url: string) => new URL(url).host;
 

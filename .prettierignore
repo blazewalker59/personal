@@ -1,0 +1,8 @@
+dist/
+node_modules/
+.wrangler/
+bun.lock
+public/
+shots-out/
+.tear-failures/
+.tear-report.json

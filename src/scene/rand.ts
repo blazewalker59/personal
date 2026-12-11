@@ -22,6 +22,10 @@ export const pick = <T>(r: Rng, arr: readonly T[]): T => arr[Math.floor(r() * ar
 
 /** Smooth periodic outline: radius multiplier around a circle. */
 export function outlineFn(r: Rng, wobble = 0.16) {
-  const terms = [2, 3, 5].map((k) => ({ k, a: range(r, 0.3, 1) * wobble / k ** 0.6, p: r() * Math.PI * 2 }));
+  const terms = [2, 3, 5].map((k) => ({
+    k,
+    a: (range(r, 0.3, 1) * wobble) / k ** 0.6,
+    p: r() * Math.PI * 2,
+  }));
   return (theta: number) => 1 + terms.reduce((s, t) => s + t.a * Math.sin(t.k * theta + t.p), 0);
 }

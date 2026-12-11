@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**", ".github/ISSUE_TEMPLATE/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", ".github/ISSUE_TEMPLATE/**"]
+  schedule:
+    - cron: "47 7 * * *" # nightly deep tear run (fresh seeds)
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    uses: blazewalker59/ci/.github/workflows/app.yml@485b7a32c3f509424cd4e4ba73ca724ff560b792 # main @ 2026-12-11
+    with:
+      mode: ${{ github.event_name == 'schedule' && 'nightly' || 'gate' }}
+      # Gate only for now: this repo has no Cloudflare secrets, so deploys stay manual
+      # (`bun run ship` from a clean checkout of main). To deploy from CI, add the
+      # CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and CLOUDFLARE_ACCOUNT_ID secrets to a
+      # `production` environment, then set `deploy: true` and `environment: production`.
+      deploy: false
+      environment: ""
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
