@@ -155,7 +155,7 @@ export const about = {
   paragraphs: [
     "For the past 18 months, I've been chasing every idea I've had and building them with AI. I've been writing software for 15 years, and I've never had more fun building than I have these last couple of years. The only limit now is my imagination.",
     "I've explored everything from sports to food to books and TV, and built things I genuinely love to use. This archipelago is a showcase of all of it.",
-    "Even building this site has been a blast, and an expression of who I am.",
+    "Even building this site has been a blast 🌋",
   ],
   /** Short form for meta/OG descriptions. */
   summary: "An archipelago of things I've built: sports, food, books and TV, made with AI and a lot of fun.",
