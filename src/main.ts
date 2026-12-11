@@ -21,7 +21,7 @@ if (root.classList.contains("webgl")) {
     const a = document.createElement("a");
     a.href = "/";
     a.className = "list__back";
-    a.textContent = "← Back to the map";
+    a.textContent = "← Map";
     head.appendChild(a);
   }
 }

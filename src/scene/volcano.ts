@@ -77,6 +77,12 @@ export interface Volcano {
   /** 0–1 camera shake amount right now. */
   shake: number;
   erupt(): void;
+  /** Click-and-hold easter egg: building charge rumbles and glows, then erupts at full charge. */
+  startCharge(): void;
+  /** Ends the hold; returns true if this hold set off an eruption. */
+  stopCharge(): boolean;
+  /** Current charge 0–1 (for tests). */
+  readonly charge: number;
   update(t: number, dt: number): void;
   setAuto(on: boolean): void;
   fx: THREE.Object3D[];
@@ -278,6 +284,19 @@ export function buildVolcano(): Volcano {
   let phase: "idle" | "rumble" | "burst" = "idle";
   let phaseT = 0;
   let hl = 0, hlT = 0;
+  const HOLD = 0.7; // seconds of holding to erupt
+  let charging = false, charge = 0, fired = false, chargeStart = 0;
+  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  const burst = () => {
+    phase = "burst"; phaseT = 0;
+    for (const b of bombState) {
+      b.alive = true;
+      const a = Math.random() * Math.PI * 2, sp = range(Math.random, 2.5, 7);
+      b.p.set(0, top, 0);
+      b.v.set(Math.cos(a) * sp, range(Math.random, 9, 17), Math.sin(a) * sp);
+    }
+    for (let i = 0; i < 12; i++) spawnPuff(1, 1);
+  };
 
   const spawnPuff = (dark: number, big: number) => {
     const p = puffs.find((q) => q.age >= q.life);
@@ -300,6 +319,19 @@ export function buildVolcano(): Volcano {
       phase = "rumble";
       phaseT = 0;
     },
+    get charge() { return charge; },
+    startCharge() {
+      if (phase === "burst") return;
+      charging = true;
+      fired = false;
+      chargeStart = now() - charge * HOLD * 1000; // resume from any leftover glow
+    },
+    stopCharge() {
+      charging = false;
+      const f = fired;
+      fired = false;
+      return f;
+    },
     setAuto(on) { auto = on; },
     setHighlight(on) { hlT = on ? 1 : 0; },
     update(t, dt) {
@@ -315,16 +347,7 @@ export function buildVolcano(): Volcano {
         light.intensity = 45 + Math.sin(t * 40) * 18;
         riverLight.intensity = 18 + Math.sin(t * 33) * 6;
         if (Math.random() < dt * 8) spawnPuff(0.6, 0.2);
-        if (phaseT > 1.6) {
-          phase = "burst"; phaseT = 0;
-          for (const b of bombState) {
-            b.alive = true;
-            const a = Math.random() * Math.PI * 2, sp = range(Math.random, 2.5, 7);
-            b.p.set(0, top, 0);
-            b.v.set(Math.cos(a) * sp, range(Math.random, 9, 17), Math.sin(a) * sp);
-          }
-          for (let i = 0; i < 12; i++) spawnPuff(1, 1);
-        }
+        if (phaseT > 1.6) burst();
       } else if (phase === "burst") {
         const k = Math.max(0, 1 - phaseT / 4.5);
         shake = 0.9 * k * k;
@@ -340,6 +363,20 @@ export function buildVolcano(): Volcano {
         riverLight.intensity = 15 + Math.sin(t * 3.1 + 1) * 3;
         eu.uniforms.uIntensity!.value = 2.6;
         eu.uniforms.uSpeed!.value = 0.22;
+      }
+      // hold-to-erupt: charge builds a rumble + glow; full charge skips straight to the burst
+      if (charging && !fired && phase !== "burst") {
+        // wall-clock based so slow frames can't stretch the hold
+        charge = Math.min(1, (now() - chargeStart) / (HOLD * 1000));
+        if (charge >= 1) { fired = true; charge = 0; burst(); }
+      } else charge = Math.max(0, charge - dt * 3);
+      if (charge > 0) {
+        shake = Math.max(shake, 0.12 + charge * charge * 0.55);
+        heat.value += charge * 0.6;
+        light.intensity += charge * 70 + Math.sin(t * 38) * 12 * charge;
+        riverLight.intensity += charge * 20;
+        eu.uniforms.uIntensity!.value = Math.max(eu.uniforms.uIntensity!.value as number, 2.6 + charge * 3);
+        if (Math.random() < dt * 10 * charge) spawnPuff(0.5, 0.2);
       }
       v.shake = shake;
 

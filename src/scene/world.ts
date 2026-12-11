@@ -116,6 +116,7 @@ export class World {
     window.addEventListener("resize", () => this.resize());
     this.timer.connect(document);
     document.addEventListener("visibilitychange", () => { this.visible = document.visibilityState === "visible"; });
+    this.bindHold(r.domElement);
     // warm up shader programs before first frame to avoid hitches
     r.compile(this.scene, this.rig.camera);
     r.setAnimationLoop((ts) => this.frame(ts));
@@ -157,6 +158,27 @@ export class World {
   }
 
   erupt() { this.volcano.erupt(); }
+
+  /** Easter egg: hold on the volcano to charge an eruption. Returns true (on release) if it erupted. */
+  chargeVolcano(on: boolean): boolean {
+    if (on) { this.volcano.startCharge(); return false; }
+    return this.volcano.stopCharge();
+  }
+
+  /** Pointer hold on the volcano (mouse or long-press), cancelled by moving or releasing early. */
+  private bindHold(el: HTMLElement) {
+    let id: number | null = null, sx = 0, sy = 0;
+    const end = () => { if (id !== null) { id = null; this.volcano.stopCharge(); } };
+    el.addEventListener("pointerdown", (e) => {
+      if (id !== null || !e.isPrimary || this.pick(e.clientX, e.clientY) !== "volcano") return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY;
+      this.volcano.startCharge();
+    });
+    el.addEventListener("pointermove", (e) => { if (e.pointerId === id && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) end(); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.addEventListener(ev, (e) => { if (e.pointerId === id) end(); });
+    // long-press on touch must not pop the context menu / selection
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
 
   /** Screen-space positions of label anchors (CSS px), for the DOM label layer. */
   project(id: PickId): { x: number; y: number } | null {

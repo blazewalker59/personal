@@ -25,17 +25,15 @@ Useful URL flags: `?view=list` (plain list), `?mood=dusk|day`, `?q=high|medium|l
      description: "One line, ≤140 chars.",
      theme: "library",                  // any ThemeId (see below)
      position: polar(240, 52),          // angle°, radius; volcano is at 0,0
-     tags: ["books"],
      domainType: "blaze-subdomain",     // or "custom"
      // captureUrl: "https://myapp.<you>.workers.dev",  // optional, for screenshots before DNS exists
-     // private: true,                  // shows a "sign-in" badge
    }
    ```
    For `*.blaze.red` apps, the `sub("name")` helper fills in `url`, `captureUrl` and `domainType`.
 2. Pick a theme. You can reuse an existing one, or add one:
    - In `src/sites.ts`, add the id to `ThemeId`.
    - In `src/scene/themes.ts`, add the 3D build. It gets a `Kit` (merged toon geometry with baked AO), a `tick()` hook for animation, and `fx()` for particles.
-   - In `src/theme-meta.ts`, add the accent colour, glyph and motto used by labels and cards.
+   - In `src/theme-meta.ts`, add the accent colour, card tint and glyph used by labels and cards.
 3. Run `bun run thumbs` to capture `public/shots/<id>.jpg`. To skip the screenshot, set `thumbnail: false` and a themed tile is shown instead.
 4. Run `bun test`. It checks for unique ids, https URLs, implemented themes, no overlapping islands and that screenshots exist.
 

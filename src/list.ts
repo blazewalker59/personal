@@ -17,17 +17,15 @@ export function thumbHtml(site: Site, lazy = true): string {
 
 export function siteCardHtml(site: Site): string {
   const meta = themeMeta[site.theme];
-  const tags = site.tags.map((t) => `<li>${esc(t)}</li>`).join("");
   return `<li class="site" style="--accent:${meta.accent}">
   <a class="site__link" href="${esc(site.url)}" rel="noopener">
     ${thumbHtml(site)}
     <span class="site__body">
       <span class="site__name"><span class="site__glyph" aria-hidden="true">${meta.glyph}</span>${esc(site.name)}</span>
       <span class="site__desc">${esc(site.description)}</span>
-      <span class="site__host">${esc(hostOf(site.url))}${site.private ? ' <span class="badge">sign-in</span>' : ""}</span>
+      <span class="site__host">${esc(hostOf(site.url))}</span>
     </span>
   </a>
-  <ul class="tags" aria-label="Tags">${tags}</ul>
 </li>`;
 }
 

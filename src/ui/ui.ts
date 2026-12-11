@@ -43,25 +43,27 @@ export class UI {
   constructor(private world: World, root: HTMLElement) {
     root.classList.add("ui");
 
-    const brand = h("header", { class: "brand" }, `<a class="wordmark" href="/" aria-label="blaze.red home">blaze<span>.red</span></a><p class="brand__sub">an archipelago of things I build</p>`);
+    const brand = h("header", { class: "brand" }, `<a class="wordmark" href="/" aria-label="blaze.red home">blaze<span>.red</span></a>`);
 
     // sea chart (accessible list of islands; tab moves between islands)
     this.chart = h("nav", { class: "chart", "aria-label": "Islands" });
-    const chartToggle = h("button", { class: "chart__toggle", "aria-expanded": "false", "aria-controls": "chart-list" }, `${icons.map}<span>Islands</span>`) as HTMLButtonElement;
-    const items = [{ id: "volcano", name: "The Volcano", sub: "about Blaze", glyph: "🌋" }, ...sites.map((s) => ({ id: s.id, name: s.name, sub: hostOf(s.url), glyph: themeMeta[s.theme].glyph }))];
+    const chartToggle = h("button", { class: "chart__toggle", "aria-expanded": "false", "aria-controls": "chart-list" }, icons.map) as HTMLButtonElement;
+    chartToggle.setAttribute("aria-label", "Islands");
+    const items = [{ id: "volcano", name: "Blaze", glyph: "🌋" }, ...sites.map((s) => ({ id: s.id, name: s.name, glyph: themeMeta[s.theme].glyph }))];
     const ol = h("ol", { id: "chart-list", class: "chart__list" });
     for (const it of items) {
       const li = h("li");
-      const b = h("button", { type: "button", "data-id": it.id }, `<span class="pip" aria-hidden="true">${it.glyph}</span><span class="chart__name">${esc(it.name)}</span><small>${esc(it.sub)}</small>`);
+      const b = h("button", { type: "button", "data-id": it.id }, `<span class="pip" aria-hidden="true">${it.glyph}</span><span class="chart__name">${esc(it.name)}</span>`);
       b.addEventListener("focus", () => world.setHover(it.id));
       b.addEventListener("blur", () => world.setHover(null));
       b.addEventListener("mouseenter", () => world.setHover(it.id));
       b.addEventListener("mouseleave", () => world.setHover(null));
       b.addEventListener("click", () => { this.returnFocus = b; this.open(it.id); if (this.mobile.matches) this.toggleChart(false); });
+      if (it.id === "volcano") this.bindVolcanoKeys(b);
       li.appendChild(b);
       ol.appendChild(li);
     }
-    this.chart.append(h("h2", { class: "chart__title" }, "Sea chart"), ol);
+    this.chart.append(ol);
     chartToggle.addEventListener("click", () => this.toggleChart(chartToggle.getAttribute("aria-expanded") !== "true"));
     this.chart.prepend(chartToggle);
 
@@ -78,18 +80,18 @@ export class UI {
     // controls
     const controls = h("div", { class: "controls", role: "toolbar", "aria-label": "Map controls" });
     const btn = (label: string, icon: string, fn: () => void, key?: string) => {
-      const b = h("button", { type: "button", "aria-label": label, title: key ? `${label} (${key})` : label }, icon) as HTMLButtonElement;
+      const b = h("button", { type: "button", "aria-label": label, "aria-keyshortcuts": key ?? "" }, icon) as HTMLButtonElement;
       b.addEventListener("click", fn);
       controls.appendChild(b);
       return b;
     };
     btn("Zoom in", icons.plus, () => world.rig.zoomBy(1.35), "+");
-    btn("Zoom out", icons.minus, () => world.rig.zoomBy(1 / 1.35), "−");
+    btn("Zoom out", icons.minus, () => world.rig.zoomBy(1 / 1.35), "-");
     btn("Rotate left", icons.rotL, () => world.rig.rotate(-1), "Q");
     btn("Rotate right", icons.rotR, () => world.rig.rotate(1), "E");
-    btn("Show whole archipelago", icons.home, () => { this.close(); world.home(); }, "H");
-    this.moodBtn = btn("Switch to dusk", icons.moon, () => this.toggleMood(), "M");
-    const listLink = h("a", { href: "?view=list", class: "controls__link", "aria-label": "List view", title: "List view" }, icons.list);
+    btn("Reset view", icons.home, () => { this.close(); world.home(); }, "H");
+    this.moodBtn = btn("Dusk", icons.moon, () => this.toggleMood(), "M");
+    const listLink = h("a", { href: "?view=list", class: "controls__link", "aria-label": "List view" }, icons.list);
     controls.appendChild(listLink);
     this.syncMood();
 
@@ -97,7 +99,14 @@ export class UI {
     this.card = h("section", { class: "card", role: "dialog", "aria-modal": "false", "aria-labelledby": "card-title", hidden: "" });
     this.card.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); this.close(); } });
 
-    this.hint = h("p", { class: "hint" }, `<span class="hint__mouse">Drag to sail · scroll to zoom · click an island</span><span class="hint__touch">Drag · pinch · tap an island</span>`);
+    // first visit only, and it fades on its own
+    const seen = (() => { try { return localStorage.getItem("blaze:hinted") === "1"; } catch { return false; } })();
+    this.hint = h("p", { class: "hint", "aria-hidden": "true" }, `<span class="hint__mouse">drag · scroll · click</span><span class="hint__touch">drag · pinch · tap</span>`);
+    if (seen) this.hint.classList.add("is-gone");
+    else {
+      try { localStorage.setItem("blaze:hinted", "1"); } catch { /* private mode */ }
+      setTimeout(() => this.interacted(), 6000);
+    }
     this.live = h("div", { class: "sr-only", "aria-live": "polite" });
 
     root.append(labelLayer, brand, this.chart, controls, this.card, this.hint, this.live);
@@ -113,7 +122,7 @@ export class UI {
 
     ol.setAttribute("tabindex", "-1");
     const skip = document.querySelector<HTMLAnchorElement>(".skip");
-    if (skip) { skip.href = "#chart-list"; skip.textContent = "Skip to the island list"; }
+    if (skip) { skip.href = "#chart-list"; skip.textContent = "Skip to islands"; }
 
     this.bindKeys();
     this.loop();
@@ -141,12 +150,11 @@ export class UI {
     this.world.focus(id, offset);
     if (id === "volcano") {
       this.renderAbout();
-      this.world.erupt();
-      this.live.textContent = "The volcano rumbles. About Blaze.";
+      this.live.textContent = about.title;
     } else {
       const s = this.world.siteById(id)!;
       this.renderSite(s);
-      this.live.textContent = `${s.name}: ${s.description}`;
+      this.live.textContent = s.name;
     }
     for (const [k, l] of this.labels) l.classList.toggle("is-active", k === id);
     this.card.hidden = false;
@@ -187,16 +195,13 @@ export class UI {
 
   private renderSite(s: Site) {
     const m = themeMeta[s.theme];
-    const idx = sites.indexOf(s) + 1;
     this.cardFrame(
-      `<p class="card__kicker"><span class="pip" aria-hidden="true">${m.glyph}</span>Island ${idx} of ${sites.length} · ${esc(m.motto)}</p>
-      <h2 id="card-title" tabindex="-1">${esc(s.name)}</h2>
+      `<h2 id="card-title" tabindex="-1">${esc(s.name)}</h2>
       <div class="card__thumb">${thumbHtml(s, false)}</div>
       <p class="card__desc">${esc(s.description)}</p>
-      <ul class="tags" aria-label="Tags">${s.tags.map((t) => `<li>${esc(t)}</li>`).join("")}${s.private ? '<li class="tag--lock">sign-in</li>' : ""}</ul>
       <div class="card__foot">
         <span class="card__host">${esc(hostOf(s.url))}</span>
-        <a class="visit" href="${esc(s.url)}" target="_blank" rel="noopener">Visit ${esc(s.name)} ${icons.ext}<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="visit" href="${esc(s.url)}" target="_blank" rel="noopener">Visit${icons.ext}<span class="sr-only"> ${esc(s.name)} (new tab)</span></a>
       </div>`,
       m.accent, m.paper,
     );
@@ -205,17 +210,31 @@ export class UI {
   private renderAbout() {
     const links = about.links.map((l) => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join(" · ");
     this.cardFrame(
-      `<p class="card__kicker"><span class="pip" aria-hidden="true">🌋</span>The volcano at the centre</p>
-      <h2 id="card-title" tabindex="-1">${esc(about.title)}</h2>
+      `<h2 id="card-title" tabindex="-1">${esc(about.title)}</h2>
       ${about.paragraphs.map((p) => `<p class="card__desc card__desc--about">${esc(p)}</p>`).join("")}
-      ${links ? `<p class="card__links">${links}</p>` : ""}
-      <div class="card__foot">
-        <span class="card__host">${sites.length} islands and counting</span>
-        <button type="button" class="visit" data-act="erupt">Make it erupt</button>
-      </div>`,
+      ${links ? `<p class="card__links">${links}</p>` : ""}`,
       "#ff5a1f", "#ffe3d3",
     );
-    this.card.querySelector('[data-act="erupt"]')!.addEventListener("click", () => this.world.erupt());
+  }
+
+  /** Keyboard version of the hold easter egg: hold Enter/Space on the volcano; a quick press opens About. */
+  private bindVolcanoKeys(b: HTMLElement) {
+    let holding = false;
+    const isKey = (e: KeyboardEvent) => e.key === "Enter" || e.key === " ";
+    b.addEventListener("keydown", (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (e.repeat || holding) return;
+      holding = true;
+      this.world.chargeVolcano(true);
+    });
+    b.addEventListener("keyup", (e) => {
+      if (!isKey(e) || !holding) return;
+      e.preventDefault();
+      holding = false;
+      if (!this.world.chargeVolcano(false)) { this.returnFocus = b; this.open("volcano"); }
+    });
+    b.addEventListener("blur", () => { if (holding) { holding = false; this.world.chargeVolcano(false); } });
   }
 
   // ── misc ──
@@ -228,14 +247,13 @@ export class UI {
   private toggleMood() {
     this.world.setMood(this.world.mood === "day" ? "dusk" : "day");
     this.syncMood();
-    this.live.textContent = this.world.mood === "dusk" ? "Dusk falls over the islands." : "Daylight returns.";
+    this.live.textContent = this.world.mood === "dusk" ? "Dusk" : "Day";
   }
 
   private syncMood() {
     const dusk = this.world.mood === "dusk";
     this.moodBtn.innerHTML = dusk ? icons.sun : icons.moon;
-    this.moodBtn.setAttribute("aria-label", dusk ? "Switch to daylight" : "Switch to dusk");
-    this.moodBtn.title = this.moodBtn.getAttribute("aria-label")! + " (M)";
+    this.moodBtn.setAttribute("aria-label", dusk ? "Day" : "Dusk");
     document.documentElement.dataset.mood = this.world.mood;
   }
 

@@ -30,12 +30,9 @@ export interface Site {
   position: [number, number];
   /** Island radius-ish scale (1 = default). */
   size?: number;
-  tags: string[];
   domainType: DomainType;
   /** Optional URL used for screenshot capture if different from `url` (e.g. before DNS mapping). */
   captureUrl?: string;
-  /** True if the site is sign-in / invite-only. */
-  private?: boolean;
   /** Set false when there's no meaningful public page to screenshot (a themed tile is shown instead). */
   thumbnail?: boolean;
 }
@@ -64,7 +61,6 @@ export const sites: Site[] = [
     theme: "stadium",
     position: polar(-70, 37),
     size: 1.15,
-    tags: ["sports", "live", "predictions", "mac app"],
     domainType: "custom",
   },
   {
@@ -73,8 +69,6 @@ export const sites: Site[] = [
     description: "What the true crime programs just aired — and whether each case has been covered before.",
     theme: "crime",
     position: polar(-30, 41),
-    tags: ["true crime", "TV", "invite-only"],
-    private: true,
     url: "https://crimeweb.blaze.red",
     domainType: "blaze-subdomain",
   },
@@ -85,7 +79,6 @@ export const sites: Site[] = [
     description: "Fantasy analytics for ESPN basketball, baseball and football leagues: matchups, standings, scouting, drafts.",
     theme: "trophy",
     position: polar(10, 37),
-    tags: ["fantasy", "analytics", "ESPN"],
     domainType: "blaze-subdomain",
   },
   {
@@ -95,7 +88,6 @@ export const sites: Site[] = [
     description: "Nippon Professional Baseball in English — scores, standings, translated news and daily pick 'em.",
     theme: "ballpark-jp",
     position: polar(50, 41),
-    tags: ["baseball", "NPB", "Japan", "pick 'em"],
     domainType: "custom",
   },
   {
@@ -105,7 +97,6 @@ export const sites: Site[] = [
     description: "A shared household budget: see your spending, plan for bills and track balances together.",
     theme: "coin-jars",
     position: polar(90, 37),
-    tags: ["finance", "household", "budget"],
     domainType: "custom",
   },
   {
@@ -114,8 +105,6 @@ export const sites: Site[] = [
     description: "Keep records on the house you live in.",
     theme: "home",
     position: polar(130, 41),
-    tags: ["home", "records"],
-    private: true,
     ...sub("homefolio"),
   },
   {
@@ -125,9 +114,7 @@ export const sites: Site[] = [
     description: "The family recipe shelf: save the dishes that taste like home, share them at the table, and cook in stove mode.",
     theme: "feast",
     position: polar(170, 37),
-    tags: ["recipes", "family"],
     domainType: "custom",
-    private: true,
   },
   {
     id: "tome",
@@ -135,7 +122,6 @@ export const sites: Site[] = [
     description: "Read. Collect. Share. Your reading life as a trading-card collection — log books, rip packs, build your own.",
     theme: "library",
     position: polar(210, 41),
-    tags: ["books", "collecting", "social"],
     ...sub("tome"),
   },
   {
@@ -144,7 +130,6 @@ export const sites: Site[] = [
     description: "Fly through a neon wormhole of books: the ones I've read, and suggestions from the genres I love.",
     theme: "wormhole",
     position: polar(250, 37),
-    tags: ["books", "3D", "personal"],
     ...sub("bookworm"),
   },
 ];

@@ -33,7 +33,7 @@ html[data-mood="dusk"] body { background: linear-gradient(180deg, #f2a48f, #6d5f
 :focus-visible { outline: 3px solid #ffd34d; outline-offset: 3px; border-radius: 10px; }
 
 /* ── Modes ─────────────────────────────────────────────────────────── */
-#stage { position: fixed; inset: 0; touch-action: none; display: none; }
+#stage { position: fixed; inset: 0; touch-action: none; display: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 /* vignette as a cheap CSS overlay so every quality tier gets it */
 #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 48%, transparent 58%, rgba(14, 10, 48, 0.34) 100%); }
@@ -57,10 +57,6 @@ html:not(.webgl) #ui { display: none; }
 }
 .wordmark span { color: var(--coral); }
 .pip { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 0.45em; border-radius: 50%; background: color-mix(in srgb, var(--accent, var(--coral)) 18%, white); font-size: 0.85em; line-height: 1; flex: none; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
-.tags li { font: 700 12px/1 var(--body); padding: 6px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent, var(--coral)) 14%, var(--paper)); color: var(--ink-soft); border: 1.5px solid color-mix(in srgb, var(--accent, var(--coral)) 30%, transparent); }
-.tags .tag--lock::before { content: "🔒 "; }
-.badge { font: 800 11px/1 var(--body); padding: 3px 7px; border-radius: 999px; background: var(--paper-2); color: var(--ink-soft); vertical-align: 1px; }
 
 /* booklet-page panel: warm paper, inner dashed rule, chunky drop */
 .panel, .card, .chart, .brand, .controls > *, .chip, .hint {
@@ -76,10 +72,8 @@ html:not(.webgl) #ui { display: none; }
 .ui > *:not(.labels) { pointer-events: auto; }
 
 .brand { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); padding: 12px 18px 11px; border-radius: var(--r); }
-.brand__sub { margin: 4px 0 0; font: 700 13px/1.2 var(--body); color: var(--ink-soft); }
 
 .chart { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 104px; width: 236px; max-height: calc(100dvh - 190px); overflow: auto; border-radius: var(--r); padding: 10px 8px 8px; scrollbar-width: thin; }
-.chart__title { font: 600 13px/1 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-soft); margin: 4px 10px 8px; }
 .chart__list { list-style: none; margin: 0; padding: 0; }
 .chart__list button {
   all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
@@ -88,7 +82,6 @@ html:not(.webgl) #ui { display: none; }
 }
 .chart__list .pip { grid-row: span 2; align-self: center; }
 .chart__name { font: 600 15px/1.15 var(--display); }
-.chart__list small { font: 700 11.5px/1.2 var(--body); color: var(--ink-soft); }
 .chart__list button:hover, .chart__list button:focus-visible { background: var(--paper-2); }
 .chart__list button:focus-visible { outline-offset: -2px; }
 .chart__toggle { display: none; }
@@ -143,8 +136,7 @@ html:not(.webgl) #ui { display: none; }
 .card__btn { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
 .card__btn:hover { background: var(--paper-2); }
 .card__btn svg { width: 18px; height: 18px; }
-.card__kicker { display: flex; align-items: center; margin: 2px 110px 8px 0; font: 700 12px/1.25 var(--body); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; }
-.card h2 { font: 700 32px/1.05 var(--display); margin: 0 0 12px; letter-spacing: -0.01em; outline: none; }
+.card h2 { font: 700 32px/1.05 var(--display); margin: 0 112px 12px 0; letter-spacing: -0.01em; outline: none; }
 .card__thumb { border-radius: 14px; overflow: hidden; border: 2px solid var(--edge); background: var(--paper-2); aspect-ratio: 16 / 10; box-shadow: 0 2px 0 rgba(58, 38, 24, 0.15); }
 .card__thumb .thumb { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .card__desc { font: 600 16px/1.45 var(--body); margin: 14px 0 12px; }
@@ -184,20 +176,17 @@ html:not(.webgl) #ui { display: none; }
 .site__name { display: flex; align-items: center; gap: 8px; font: 700 22px/1.1 var(--display); }
 .site__desc { font-weight: 600; line-height: 1.45; }
 .site__host { font: 800 13px/1 var(--body); color: var(--ink-soft); }
-.site .tags { padding: 8px 16px 16px; }
 
 /* ── Small screens ─────────────────────────────────────────────────── */
 @media (max-width: 720px) {
   .brand { padding: 9px 14px 8px; }
   .wordmark { font-size: 24px; }
-  .brand__sub { font-size: 11.5px; }
-  .chart { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); width: auto; max-height: none; padding: 0; overflow: visible; background: none; border: 0; box-shadow: none; }
+    .chart { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); width: auto; max-height: none; padding: 0; overflow: visible; background: none; border: 0; box-shadow: none; }
   .chart__toggle {
     all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 12px; border-radius: 14px;
     font: 600 16px/1 var(--display); background: var(--paper); border: 2px solid var(--edge); box-shadow: var(--shadow);
   }
-  .chart__title { display: none; }
-  .chart__list { display: none; position: absolute; bottom: 56px; left: 0; width: min(300px, calc(100vw - 24px)); max-height: 60dvh; overflow: auto; padding: 8px; border-radius: var(--r); background: var(--paper); border: 2px solid var(--edge); box-shadow: var(--shadow); }
+    .chart__list { display: none; position: absolute; bottom: 56px; left: 0; width: min(300px, calc(100vw - 24px)); max-height: 60dvh; overflow: auto; padding: 8px; border-radius: var(--r); background: var(--paper); border: 2px solid var(--edge); box-shadow: var(--shadow); }
   .chart.is-open .chart__list { display: block; }
   .controls { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); gap: 6px; }
   .controls > * { width: 42px; height: 42px; border-radius: 12px; }

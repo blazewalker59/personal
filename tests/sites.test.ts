@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
 import { about, sites } from "../src/sites";
 import { themeMeta } from "../src/theme-meta";
 import { themes } from "../src/scene/themes";
 import { MAX_ISLANDS } from "../src/scene/ocean";
+import { buildVolcano } from "../src/scene/volcano";
 
 const root = join(import.meta.dir, "..");
 
@@ -37,7 +37,6 @@ describe("sites config", () => {
       expect(s.name.length).toBeGreaterThan(0);
       expect(s.description.length).toBeGreaterThan(10);
       expect(s.description.length).toBeLessThanOrEqual(140);
-      expect(s.tags.length).toBeGreaterThan(0);
     }
   });
 
@@ -72,11 +71,51 @@ describe("sites config", () => {
     const bad = /\b(todo|tbd|lorem|ipsum|placeholder|coming soon|fill (this|me) in|edit me|write this)\b/i;
     const copy = [
       about.title, about.summary, ...about.paragraphs, ...about.links.map((l) => l.label),
-      ...sites.flatMap((s) => [s.name, s.description, ...s.tags]),
-      ...Object.values(themeMeta).map((m) => m.motto),
+      ...sites.flatMap((s) => [s.name, s.description]),
       readFileSync(join(root, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, ""),
       readFileSync(join(root, "public/404.html"), "utf8"),
     ];
     for (const text of copy) expect(text).not.toMatch(bad);
+  });
+
+  test("UI carries no fluff copy and no erupt button", () => {
+    const ui = readFileSync(join(root, "src/ui/ui.ts"), "utf8") + readFileSync(join(root, "src/list.ts"), "utf8") + readFileSync(join(root, "index.html"), "utf8");
+    for (const gone of ["Make it erupt", "data-act=\"erupt\"", "islands and counting", "The volcano at the centre", "card__kicker", "Sea chart", "an archipelago of things", "Island ${", "Drag to sail"]) {
+      expect(ui).not.toContain(gone);
+    }
+    expect(about.title).toBe("Hi, I'm Blaze");
+    expect(about.paragraphs.at(-1)).toBe("Even building this site has been a blast 🌋");
+  });
+});
+
+describe("volcano easter egg", () => {
+  // the hold is wall-clock based, so advance real time alongside the frames
+  const step = async (v: ReturnType<typeof buildVolcano>, secs: number) => {
+    const end = performance.now() + secs * 1000;
+    let t = 0;
+    while (performance.now() < end) { await Bun.sleep(20); t += 0.02; v.update(t, 0.02); }
+  };
+
+  test("holding ~700ms erupts", async () => {
+    const v = buildVolcano();
+    v.setAuto(false);
+    v.startCharge();
+    await step(v, 0.5);
+    expect(v.erupting).toBe(false);
+    expect(v.charge).toBeGreaterThan(0.5);
+    await step(v, 0.3);
+    expect(v.erupting).toBe(true);
+    expect(v.stopCharge()).toBe(true);
+  });
+
+  test("releasing early cancels", async () => {
+    const v = buildVolcano();
+    v.setAuto(false);
+    v.startCharge();
+    await step(v, 0.4);
+    expect(v.stopCharge()).toBe(false);
+    await step(v, 1.0);
+    expect(v.erupting).toBe(false);
+    expect(v.charge).toBe(0);
   });
 });

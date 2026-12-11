@@ -157,7 +157,7 @@ export class IsoRig {
       const p = this.pointers.get(e.pointerId);
       this.pointers.delete(e.pointerId);
       el.style.cursor = "";
-      if (p && !this.moved && this.pointers.size === 0 && performance.now() - p.t < 600) this.ev.onTap(e.clientX, e.clientY, e.pointerType);
+      if (p && !this.moved && this.pointers.size === 0 && performance.now() - p.t < 500) this.ev.onTap(e.clientX, e.clientY, e.pointerType);
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", (e) => { this.pointers.delete(e.pointerId); });
