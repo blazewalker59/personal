@@ -1,0 +1,65 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { sites } from "../src/sites";
+import { themeMeta } from "../src/theme-meta";
+import { themes } from "../src/scene/themes";
+import { MAX_ISLANDS } from "../src/scene/ocean";
+
+const root = join(import.meta.dir, "..");
+
+describe("sites config", () => {
+  test("ids are unique slugs", () => {
+    const ids = sites.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  test("urls are https and match their domain type", () => {
+    for (const s of sites) {
+      const u = new URL(s.url);
+      expect(u.protocol).toBe("https:");
+      if (s.domainType === "blaze-subdomain") expect(u.hostname.endsWith(".blaze.red")).toBe(true);
+      else expect(u.hostname.endsWith("blaze.red")).toBe(false);
+    }
+  });
+
+  test("every theme is implemented in 3D and the UI", () => {
+    for (const s of sites) {
+      expect(themes[s.theme]).toBeDefined();
+      expect(themeMeta[s.theme]).toBeDefined();
+    }
+  });
+
+  test("copy is present and short enough for the card", () => {
+    for (const s of sites) {
+      expect(s.name.length).toBeGreaterThan(0);
+      expect(s.description.length).toBeGreaterThan(10);
+      expect(s.description.length).toBeLessThanOrEqual(140);
+      expect(s.tags.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("islands don't overlap each other or the volcano", () => {
+    const VOLCANO_R = 15.5 * 1.12;
+    const r = (size = 1) => 7 * size * 1.12; // beach radius incl. outline wobble headroom
+    for (const [i, a] of sites.entries()) {
+      expect(Math.hypot(...a.position)).toBeGreaterThan(VOLCANO_R + r(a.size));
+      for (const b of sites.slice(i + 1)) {
+        const d = Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1]);
+        expect(d).toBeGreaterThan(r(a.size) + r(b.size) + 4);
+      }
+    }
+  });
+
+  test("fits the ocean shader's island budget", () => {
+    expect(sites.length).toBeLessThan(MAX_ISLANDS);
+  });
+
+  test("each site has a screenshot unless explicitly opted out", () => {
+    for (const s of sites) {
+      if (s.thumbnail === false) continue;
+      expect(existsSync(join(root, "public/shots", `${s.id}.jpg`))).toBe(true);
+    }
+  });
+});

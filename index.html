@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>blaze.red — an archipelago of things Blaze builds</title>
+    <meta name="description" content="Blaze Walker's corner of the web: an interactive island archipelago where every island is a site — Sportsline, Dream Team, npball, Budgy, Tome, Bookworm and more." />
+    <meta name="theme-color" content="#1f8fa6" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="canonical" href="https://blaze.red/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://blaze.red/" />
+    <meta property="og:title" content="blaze.red — an archipelago of things Blaze builds" />
+    <meta property="og:description" content="Sail an isometric archipelago around a brewing volcano. Every island is a site." />
+    <meta property="og:image" content="https://blaze.red/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://blaze.red/og.jpg" />
+    <script>
+      // Decide before first paint whether we'll draw the 3D map or the plain list.
+      (function () {
+        var d = document.documentElement;
+        d.classList.add("js");
+        var p = new URLSearchParams(location.search);
+        if (p.get("view") === "list") return;
+        try {
+          var c = document.createElement("canvas");
+          var gl = c.getContext("webgl2") || c.getContext("webgl");
+          if (gl) d.classList.add("webgl");
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#list">Skip to the list of sites</a>
+    <div id="stage" aria-hidden="true"></div>
+    <div id="ui"></div>
+    <main>
+      <!--SITE_LIST-->
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
